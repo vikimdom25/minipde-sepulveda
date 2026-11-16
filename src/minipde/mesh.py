@@ -50,6 +50,30 @@ def uniform_mesh_1d(x_start: float, x_end: float, n_points: int) -> np.ndarray:
     return np.linspace(x_start, x_end, n_points)
 
 
+def uniform_grid(x_start: float, x_end: float, n_points: int) -> np.ndarray:
+    """
+    Alias de :func:`uniform_mesh_1d`.
+
+    Genera una malla uniforme en una dimensión. Se provee como nombre
+    alternativo más corto para uso interactivo y en scripts de alto nivel.
+
+    Parameters
+    ----------
+    x_start : float
+        Extremo izquierdo del dominio.
+    x_end : float
+        Extremo derecho del dominio.
+    n_points : int
+        Número de puntos (incluyendo ambos extremos).
+
+    Returns
+    -------
+    np.ndarray
+        Arreglo 1D con los nodos uniformemente espaciados.
+    """
+    return uniform_mesh_1d(x_start, x_end, n_points)
+
+
 def mesh_spacing(x_start: float, x_end: float, n_points: int) -> float:
     """
     Calcula el espaciado uniforme ``h`` de la malla.

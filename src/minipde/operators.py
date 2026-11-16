@@ -32,12 +32,12 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Helpers internos
 # ---------------------------------------------------------------------------
 
 
 def _validate_inputs(u: np.ndarray, h: float, min_points: int) -> None:
-    """Valida los argumentos comunes de los operadores."""
+    """Valida los argumentos comunes de los operadores de bajo nivel."""
     if u.ndim != 1:
         raise ValueError(
             f"u debe ser un arreglo 1-D, pero tiene {u.ndim} dimensiones."
@@ -53,8 +53,40 @@ def _validate_inputs(u: np.ndarray, h: float, min_points: int) -> None:
         )
 
 
+def _check_uniform(x: np.ndarray) -> float:
+    """
+    Verifica que ``x`` sea una malla uniforme y retorna el espaciado ``h``.
+
+    Parameters
+    ----------
+    x : np.ndarray
+        Arreglo 1-D de nodos de la malla.
+
+    Returns
+    -------
+    float
+        Espaciado uniforme ``h = x[1] - x[0]``.
+
+    Raises
+    ------
+    ValueError
+        Si los nodos no están igualmente espaciados (tolerancia relativa 1e-10).
+    """
+    x = np.asarray(x, dtype=float)
+    if x.ndim != 1:
+        raise ValueError(
+            f"x debe ser un arreglo 1-D, pero tiene {x.ndim} dimensiones."
+        )
+    diffs = np.diff(x)
+    if not np.allclose(diffs, diffs[0], rtol=1e-10, atol=0.0):
+        raise ValueError(
+            "x debe ser una malla uniforme, pero los espaciados no son constantes."
+        )
+    return float(diffs[0])
+
+
 # ---------------------------------------------------------------------------
-# Primera derivada  –  O(h**2)
+# Primera derivada  –  O(h**2)  –  API de bajo nivel
 # ---------------------------------------------------------------------------
 
 
@@ -110,7 +142,7 @@ def diff1(u: np.ndarray, h: float) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Segunda derivada  –  O(h**2)
+# Segunda derivada  –  O(h**2)  –  API de bajo nivel
 # ---------------------------------------------------------------------------
 
 
@@ -165,3 +197,82 @@ def diff2(u: np.ndarray, h: float) -> np.ndarray:
     d2u[-1] = (-u[-4] + 4.0 * u[-3] - 5.0 * u[-2] + 2.0 * u[-1]) / h2
 
     return d2u
+
+
+# ---------------------------------------------------------------------------
+# Primera y segunda derivada  –  API de alto nivel (acepta malla x)
+# ---------------------------------------------------------------------------
+
+
+def first_derivative(x: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """
+    Aproxima la primera derivada de ``u`` con orden O(h**2).
+
+    Interfaz de alto nivel que acepta la malla ``x`` directamente, verifica
+    que sea uniforme y delega el cálculo a :func:`diff1`.
+
+    Parameters
+    ----------
+    x : np.ndarray
+        Nodos de la malla uniforme 1-D.
+    u : np.ndarray
+        Valores de la función en los nodos de ``x``.
+
+    Returns
+    -------
+    np.ndarray
+        Arreglo de la misma forma que ``u`` con la aproximación de ``u'``
+        en cada nodo.
+
+    Raises
+    ------
+    ValueError
+        Si ``x`` no es una malla uniforme, o si los argumentos no son
+        válidos para :func:`diff1`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from minipde import uniform_grid, first_derivative
+    >>> x = uniform_grid(0.0, 1.0, 11)
+    >>> du = first_derivative(x, np.sin(x))   # ≈ cos(x)
+    """
+    h = _check_uniform(np.asarray(x, dtype=float))
+    return diff1(np.asarray(u, dtype=float), h)
+
+
+def second_derivative(x: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """
+    Aproxima la segunda derivada de ``u`` con orden O(h**2).
+
+    Interfaz de alto nivel que acepta la malla ``x`` directamente, verifica
+    que sea uniforme y delega el cálculo a :func:`diff2`.
+
+    Parameters
+    ----------
+    x : np.ndarray
+        Nodos de la malla uniforme 1-D.
+    u : np.ndarray
+        Valores de la función en los nodos de ``x``.
+
+    Returns
+    -------
+    np.ndarray
+        Arreglo de la misma forma que ``u`` con la aproximación de ``u''``
+        en cada nodo.
+
+    Raises
+    ------
+    ValueError
+        Si ``x`` no es una malla uniforme, o si los argumentos no son
+        válidos para :func:`diff2`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from minipde import uniform_grid, second_derivative
+    >>> x = uniform_grid(0.0, 1.0, 11)
+    >>> d2u = second_derivative(x, np.sin(x))   # ≈ -sin(x)
+    """
+    h = _check_uniform(np.asarray(x, dtype=float))
+    return diff2(np.asarray(u, dtype=float), h)

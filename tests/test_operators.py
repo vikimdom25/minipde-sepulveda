@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from minipde import first_derivative, observed_order, second_derivative, uniform_grid
 from minipde.mesh import mesh_spacing, uniform_mesh_1d
 from minipde.operators import diff1, diff2
 
@@ -251,3 +252,64 @@ def test_diff2_raises_for_2d_array() -> None:
     """Must raise ValueError when u is not 1-D."""
     with pytest.raises(ValueError):
         diff2(np.ones((4, 4)), h=0.1)
+
+
+# ---------------------------------------------------------------------------
+# API de alto nivel – first_derivative / second_derivative
+# ---------------------------------------------------------------------------
+
+
+def test_first_derivative_exact_for_polynomial() -> None:
+    """first_derivative(x, u) debe ser exacta para f(x) = 2x - 1."""
+    x = uniform_grid(-1.0, 1.0, 21)
+    u = 2.0 * x - 1.0          # f'(x) = 2 en todo el dominio
+
+    result = first_derivative(x, u)
+
+    assert np.allclose(result, 2.0, atol=1e-12)
+
+
+def test_second_derivative_exact_for_quadratic() -> None:
+    """second_derivative(x, u) debe ser exacta para f(x) = x**2 (f'' = 2)."""
+    x = uniform_grid(-1.0, 1.0, 21)
+    u = x * x                   # f''(x) = 2 en todo el dominio
+
+    result = second_derivative(x, u)
+
+    assert np.allclose(result, 2.0, atol=1e-12)
+
+
+def test_first_derivative_order_two_via_observed_order() -> None:
+    """first_derivative debe alcanzar orden >= 1.8 (nominalmente O(h**2)).
+
+    Se verifica usando observed_order de minipde.verification.
+    """
+    hs, errors = [], []
+    for n in (41, 81, 161):
+        x = uniform_grid(0.0, 2.0 * np.pi, n)
+        h = x[1] - x[0]
+        err = np.max(np.abs(first_derivative(x, np.sin(x)) - np.cos(x)))
+        hs.append(h)
+        errors.append(err)
+
+    orders = observed_order(np.array(hs), np.array(errors))
+
+    assert np.all(orders > 1.8)
+
+
+def test_first_derivative_raises_for_nonuniform_grid() -> None:
+    """first_derivative debe lanzar ValueError para una malla no uniforme."""
+    x = np.array([0.0, 0.2, 0.5, 1.0])   # espaciados: 0.2, 0.3, 0.5
+    u = x.copy()
+
+    with pytest.raises(ValueError):
+        first_derivative(x, u)
+
+
+def test_second_derivative_raises_for_nonuniform_grid() -> None:
+    """second_derivative debe lanzar ValueError para una malla no uniforme."""
+    x = np.array([0.0, 0.1, 0.3, 0.6, 1.0])   # no uniforme
+    u = x ** 2
+
+    with pytest.raises(ValueError):
+        second_derivative(x, u)
