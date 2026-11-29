@@ -83,6 +83,7 @@ informe, y el script las regenera de forma idéntica (unos 12 s).
 | Formulación, parámetros y supuestos | [docs/actividad1_formulacion.md](docs/actividad1_formulacion.md) |
 | Discretización, truncamiento y balance | [docs/actividad1_discretizacion.md](docs/actividad1_discretizacion.md) |
 | Elección de k en las caras (interfaces no alineadas) | [docs/actividad1_alineacion.md](docs/actividad1_alineacion.md) |
+| Guía de repaso (Robin en media celda, media armónica integral) | [docs/guia_defensa.md](docs/guia_defensa.md) |
 | Condiciones de contorno | [src/minipde/boundary_conditions.py](src/minipde/boundary_conditions.py) |
 | Modelo, ensamblaje y post-proceso | [src/minipde/models/diffusion_stationary.py](src/minipde/models/diffusion_stationary.py) |
 | Solver propio (Thomas) | [src/minipde/linear_solvers.py](src/minipde/linear_solvers.py) |
