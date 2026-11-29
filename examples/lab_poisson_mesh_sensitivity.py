@@ -56,7 +56,8 @@ ax.legend()
 ax.grid(True, which='both', alpha=0.4)
 plt.tight_layout()
 import os, tempfile
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mesh_sensitivity.png')
+os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures'), exist_ok=True)
+out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures', 'mesh_sensitivity.png')
 try:
     plt.savefig(out, dpi=150)
 except PermissionError:

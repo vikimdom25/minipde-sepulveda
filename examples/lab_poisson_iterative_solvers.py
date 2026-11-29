@@ -103,7 +103,8 @@ def run_all(n_values):
     ax.legend()
     plt.tight_layout()
     import os, tempfile
-    out_fig = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'residual_convergence.png')
+    os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures'), exist_ok=True)
+    out_fig = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures', 'residual_convergence.png')
     # Fallback to temp dir if permission denied
     try:
         plt.savefig(out_fig, dpi=150)

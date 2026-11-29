@@ -1,4 +1,7 @@
+from pathlib import Path
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from minipde import uniform_grid, assemble_poisson_1d, solve_linear_system, max_error
 
@@ -13,5 +16,7 @@ def main():
         r=solve_linear_system(A,b,method=m,tol=1e-9,maxiter=20000)
         print(f"{m:16s} {r.iterations:7d} {r.residual_history[-1]:12.3e} {max_error(r.x,exact(x)):12.3e} {r.elapsed:12.3e}")
         if len(r.residual_history)>1: plt.semilogy(r.residual_history,label=m)
-    plt.xlabel('Iteración'); plt.ylabel('Residuo relativo'); plt.grid(True); plt.legend(); plt.tight_layout(); plt.show()
+    plt.xlabel('Iteración'); plt.ylabel('Residuo relativo'); plt.grid(True); plt.legend(); plt.tight_layout()
+    out=Path(__file__).resolve().parents[1]/'figures'; out.mkdir(exist_ok=True)
+    plt.savefig(out/'compare_poisson_solvers.png', dpi=150); print(f'Figura guardada en {out.name}/compare_poisson_solvers.png')
 if __name__=='__main__': main()
