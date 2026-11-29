@@ -42,3 +42,5 @@ output/
 *.tmp
 *.bak
 ~$*
+# Paquete para Overleaf (se regenera con reports/build_overleaf_zip.py)
+reports/*.zip

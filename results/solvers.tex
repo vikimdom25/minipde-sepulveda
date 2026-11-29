@@ -1,0 +1,16 @@
+% Generado por examples/activity1_diffusion.py — no editar a mano.
+% Tabla 4. Thomas (MiniPDE) frente a scipy.sparse.linalg.spsolve (tiempo total: ensamblaje + resolución)
+\begin{tabular}{lrrrrrrr}
+\toprule
+Caso & $N$ & $\lVert\mathbf{u}_T-\mathbf{u}_S\rVert_\infty/\lVert\mathbf{u}_S\rVert_\infty$ & Residuo Thomas & Residuo SciPy & $\kappa_2(A)$ & $t_T$ [ms] & $t_S$ [ms] \\
+\midrule
+Manufacturado & \num{21} & \num{1.666e-15} & \num{1.247e-15} & \num{2.038e-15} & \num{492.5463} & \num{0.2202} & \num{0.6921} \\
+Manufacturado & \num{41} & \num{4.441e-15} & \num{2.108e-15} & \num{2.218e-15} & \num{2064.3078} & \num{0.2496} & \num{0.4782} \\
+Manufacturado & \num{81} & \num{3.719e-14} & \num{3.912e-15} & \num{3.763e-15} & \num{8537.2916} & \num{0.3892} & \num{0.4425} \\
+Manufacturado & \num{161} & \num{4.818e-14} & \num{5.329e-15} & \num{4.494e-15} & \num{3.494e+04} & \num{0.3965} & \num{0.4547} \\
+Anti-hielo & \num{21} & \num{4.720e-16} & \num{9.097e-15} & \num{9.061e-15} & \num{4084.9247} & \num{0.1684} & \num{0.4113} \\
+Anti-hielo & \num{41} & \num{3.386e-14} & \num{1.776e-14} & \num{1.291e-14} & \num{1.793e+04} & \num{0.2658} & \num{0.3889} \\
+Anti-hielo & \num{81} & \num{1.048e-14} & \num{2.052e-14} & \num{2.702e-14} & \num{7.388e+04} & \num{0.2601} & \num{0.5566} \\
+Anti-hielo & \num{161} & \num{3.766e-13} & \num{3.416e-14} & \num{3.355e-14} & \num{2.977e+05} & \num{0.3890} & \num{0.4745} \\
+\bottomrule
+\end{tabular}

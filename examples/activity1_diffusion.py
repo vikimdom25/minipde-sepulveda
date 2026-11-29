@@ -218,6 +218,69 @@ def save_table(name: str, header: list[str], rows: list[list], title: str) -> No
     (RES_DIR / f"{name}.md").write_text(text, encoding="utf-8")
     print(text)
 
+    # Versión LaTeX (booktabs + siunitx) para el informe: reports/actividad1/.
+    latex_header = LATEX_HEADERS.get(name, [_latex_text(h) for h in header])
+    body = [
+        r"\begin{tabular}{" + "l" + "r" * (len(header) - 1) + "}",
+        r"\toprule",
+        " & ".join(latex_header) + r" \\",
+        r"\midrule",
+    ]
+    for row in rows:
+        cells = [_latex_text(v) if isinstance(v, str) else rf"\num{{{fmt(v)}}}" for v in row]
+        body.append(" & ".join(cells) + r" \\")
+    body += [r"\bottomrule", r"\end{tabular}"]
+    (RES_DIR / f"{name}.tex").write_text(
+        f"% Generado por examples/activity1_diffusion.py — no editar a mano.\n% {title}\n"
+        + "\n".join(body) + "\n",
+        encoding="utf-8",
+    )
+
+
+# Cabeceras de las tablas LaTeX (el resto de celdas se convierten con _latex_text).
+LATEX_HEADERS = {
+    "convergencia_manufacturado": [
+        r"$N$", r"$h$", r"$E_\infty$", r"$E_2$", r"$p_\infty$", r"$p_2$",
+        r"$\lVert A\mathbf{u}-\mathbf{b}\rVert_2/\lVert\mathbf{b}\rVert_2$",
+        r"$\delta_\mathrm{bal}$",
+    ],
+    "control_robin": [
+        r"$N$", r"$h$", r"$E_\infty$ (media celda)", r"$p$", r"$E_\infty$ (sin $Q_M$)", r"$p$",
+    ],
+    "medias_interfaz": [
+        r"Caso", r"$k_{i+1/2}$", r"$E_\infty$, $N=21$", r"$E_\infty$, $N=161$",
+        r"$p$ ($81\to161$)",
+    ],
+    "solvers": [
+        r"Caso", r"$N$",
+        r"$\lVert\mathbf{u}_T-\mathbf{u}_S\rVert_\infty/\lVert\mathbf{u}_S\rVert_\infty$",
+        r"Residuo Thomas", r"Residuo SciPy", r"$\kappa_2(A)$", r"$t_T$ [ms]", r"$t_S$ [ms]",
+    ],
+    "anti_hielo_resumen": [r"Magnitud", r"Valor", r"Unidades"],
+    "anti_hielo_potencia_minima": [
+        r"$h_R$ [\si{W.m^{-2}.K^{-1}}]", r"$q''_\mathrm{min}$ [\si{W.m^{-2}}]",
+        r"$q''_\mathrm{min}$ [\si{kW.m^{-2}}]",
+    ],
+    "redondeo": [
+        r"$N$", r"$h$", r"$E_\infty$ ($u$)", r"$p$", r"$E_\infty$ ($u+300$)", r"$p$",
+    ],
+}
+
+_LATEX_REPLACEMENTS = (
+    ("\\", r"\textbackslash{}"), ("%", r"\%"), ("&", r"\&"), ("_", r"\_"), ("#", r"\#"),
+    ("— (redondeo)", "--- (redondeo)"), ("—", "---"), ("–", "--"),
+    ("−φ(0)", r"$-\phi(0)$"), ("φ(L)", r"$\phi(L)$"), ("φ", r"$\phi$"),
+    ("T∞", r"$T_\infty$"), ("∞", r"$\infty$"), ("q''", r"$q''$"), ("h\\_R", r"$h_R$"),
+    ("W/m²", r"\si{W.m^{-2}}"), ("°C", r"\si{\celsius}"), ("−", "$-$"),
+)
+
+
+def _latex_text(s: str) -> str:
+    """Convierte un texto de tabla (con Unicode) en LaTeX compatible con pdflatex."""
+    for old, new in _LATEX_REPLACEMENTS:
+        s = s.replace(old, new)
+    return s
+
 
 def orders(h, e) -> list:
     """Orden observado entre mallas consecutivas, para tablas ('—' en la primera)."""
