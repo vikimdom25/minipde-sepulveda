@@ -11,13 +11,17 @@ Nota sobre Gauss-Seidel:
   para obtener los mismos resultados en tiempo razonable.
 """
 
-import numpy as np
 import matplotlib
+import numpy as np
+
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from scipy import linalg, sparse
-from minipde import uniform_grid, assemble_poisson_1d, solve_linear_system, max_error
 import time
+
+import matplotlib.pyplot as plt
+from scipy import linalg
+
+from minipde import assemble_poisson_1d, max_error, solve_linear_system, uniform_grid
+
 
 def source(x): return np.pi**2 * np.sin(np.pi * x)
 def exact(x):  return np.sin(np.pi * x)
@@ -52,7 +56,7 @@ def gauss_seidel_fast(A_csr, b, tol=1e-9, maxiter=20000):
 def run_all(n_values):
     methods = ['sparse_direct', 'thomas', 'jacobi', 'gauss_seidel']
 
-    fig, ax = plt.subplots(figsize=(9, 5))
+    _fig, ax = plt.subplots(figsize=(9, 5))
     results = {}
 
     for n in n_values:
@@ -88,7 +92,7 @@ def run_all(n_values):
                 conv  = "OK" if ok else "NO"
 
             print(f"{m:16s} {iters:7d} {res:12.3e} {err:12.3e} {elapsed:10.4f}  {conv}")
-            row[m] = dict(iters=iters, residual=res, error=err, time=elapsed, conv=conv)
+            row[m] = {"iters": iters, "residual": res, "error": err, "time": elapsed, "conv": conv}
 
             if n == 81 and len(hist) > 1:
                 ax.semilogy(hist, label=m)
@@ -102,7 +106,8 @@ def run_all(n_values):
     ax.grid(True, which='both', alpha=0.4)
     ax.legend()
     plt.tight_layout()
-    import os, tempfile
+    import os
+    import tempfile
     os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures'), exist_ok=True)
     out_fig = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures', 'residual_convergence.png')
     # Fallback to temp dir if permission denied

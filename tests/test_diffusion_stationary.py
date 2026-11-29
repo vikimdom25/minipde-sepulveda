@@ -198,7 +198,7 @@ def test_face_conductivity_constant_k(method):
 
 def test_face_conductivity_arithmetic_equals_midpoint_for_linear_k():
     x = np.linspace(0.0, 1.0, 11)
-    k = lambda s: 1.0 + 4.0 * s  # noqa: E731
+    k = lambda s: 1.0 + 4.0 * s
     np.testing.assert_allclose(
         face_conductivity(x, k, method="arithmetic"),
         face_conductivity(x, k, method="midpoint"),
@@ -209,7 +209,7 @@ def test_face_conductivity_arithmetic_equals_midpoint_for_linear_k():
 def test_face_conductivity_harmonic_and_midpoint_on_jump():
     # Nodos 0, 1, 2; k = 1 a la izquierda de 0.5 y 3 a la derecha.
     x = np.array([0.0, 1.0, 2.0])
-    k = lambda s: np.where(s < 0.5, 1.0, 3.0)  # noqa: E731
+    k = lambda s: np.where(s < 0.5, 1.0, 3.0)
     np.testing.assert_allclose(face_conductivity(x, k, "harmonic"), [1.5, 3.0])
     np.testing.assert_allclose(face_conductivity(x, k, "arithmetic"), [2.0, 3.0])
     np.testing.assert_allclose(face_conductivity(x, k, "midpoint"), [3.0, 3.0])
@@ -402,7 +402,7 @@ def test_log_conductivity_reference_solution():
 @pytest.mark.parametrize("n", [15, 57])  # dx = 5 mm y 1.25 mm: la interfaz cae en un nodo
 def test_incropera_composite_wall(n):
     sol = solve_diffusion_1d(incropera_wall(), n)
-    i_interface = int(round(0.050 / (sol.x[1] - sol.x[0])))
+    i_interface = round(0.050 / (sol.x[1] - sol.x[0]))
     assert sol.u[i_interface] == pytest.approx(115.0, abs=1e-9)
     assert sol.u[-1] == pytest.approx(105.0, abs=1e-9)
     phi0, phiL = boundary_fluxes(sol)

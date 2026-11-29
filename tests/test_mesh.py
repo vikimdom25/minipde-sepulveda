@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
+
 from minipde.mesh import uniform_grid
+
 
 def test_grid():
     x=uniform_grid(-1,2,7); assert x.size==7 and np.allclose(np.diff(x),.5)

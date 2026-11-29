@@ -9,7 +9,7 @@ description = "Educational PDE solver developed incrementally"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    { name = "JESUS PUEBLAS SANCHEZ-GUERRA" }
+    { name = "Santiago Sepúlveda-Otero" }
 ]
 dependencies = [
     "numpy>=1.26",

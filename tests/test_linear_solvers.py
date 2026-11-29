@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
-from minipde import uniform_grid, assemble_poisson_1d, solve_linear_system, max_error
+
+from minipde import assemble_poisson_1d, max_error, solve_linear_system, uniform_grid
+
 
 def src(x): return np.pi**2*np.sin(np.pi*x)
 @pytest.mark.parametrize('method',['sparse_direct','thomas','jacobi','gauss_seidel'])

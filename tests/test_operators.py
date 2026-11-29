@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
-from minipde import uniform_grid, first_derivative, second_derivative
+
+from minipde import first_derivative, second_derivative, uniform_grid
+
 
 def test_polynomials():
     x=uniform_grid(-1,1,21)

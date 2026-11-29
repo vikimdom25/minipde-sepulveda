@@ -1,6 +1,7 @@
 """Numerical verification utilities."""
 import numpy as np
 
+
 def max_error(numerical, exact):
     a, b = np.asarray(numerical, float), np.asarray(exact, float)
     if a.shape != b.shape: raise ValueError("arrays must have the same shape")

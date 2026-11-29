@@ -1,5 +1,7 @@
 import numpy as np
-from minipde import uniform_grid, first_derivative, second_derivative, max_error, observed_order
+
+from minipde import first_derivative, max_error, observed_order, second_derivative, uniform_grid
+
 sizes=(21,41,81,161,321); hs=[]; e1=[]; e2=[]
 for n in sizes:
     x=uniform_grid(0,2*np.pi,n); u=np.sin(x); hs.append(x[1]-x[0])

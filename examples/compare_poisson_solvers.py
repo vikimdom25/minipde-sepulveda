@@ -1,9 +1,13 @@
 from pathlib import Path
-import numpy as np
+
 import matplotlib
+import numpy as np
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from minipde import uniform_grid, assemble_poisson_1d, solve_linear_system, max_error
+
+from minipde import assemble_poisson_1d, max_error, solve_linear_system, uniform_grid
+
 
 def source(x): return np.pi**2*np.sin(np.pi*x)
 def exact(x): return np.sin(np.pi*x)

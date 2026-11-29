@@ -1,5 +1,7 @@
 import numpy as np
-from minipde import uniform_grid, solve_poisson_1d, max_error, observed_order
+
+from minipde import max_error, observed_order, solve_poisson_1d, uniform_grid
+
 
 def source(x): return np.pi**2*np.sin(np.pi*x)
 sizes=(21,41,81,161); hs=[]; errors=[]

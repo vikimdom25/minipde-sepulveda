@@ -35,12 +35,12 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
-from minipde.boundary_conditions import DirichletBC, RobinBC  # noqa: E402
-from minipde.linear_solvers import thomas  # noqa: E402
-from minipde.models.diffusion_stationary import (  # noqa: E402
+from minipde.boundary_conditions import DirichletBC, RobinBC
+from minipde.linear_solvers import thomas
+from minipde.models.diffusion_stationary import (
     INTERFACE_METHODS,
     StationaryDiffusionProblem,
     assemble_diffusion_1d,
@@ -49,7 +49,7 @@ from minipde.models.diffusion_stationary import (  # noqa: E402
     integrate_source,
     solve_diffusion_1d,
 )
-from minipde.verification import l2_error, max_error, observed_order  # noqa: E402
+from minipde.verification import l2_error, max_error, observed_order
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG_DIR = ROOT / "figures"
@@ -461,10 +461,10 @@ def physical_study():
     ax.legend(loc="lower left", bbox_to_anchor=(0.12, 0.0))
     ax.annotate(f"T sup = {sol.u[-1]:.1f} °C", (sol.x[-1] * 1e3, sol.u[-1]),
                 xytext=(-8, -22), textcoords="offset points", ha="right", fontsize=9, color=INK,
-                arrowprops=dict(arrowstyle="-", color=INK_2, lw=0.8))
+                arrowprops={"arrowstyle": "-", "color": INK_2, "lw": 0.8})
     ax.annotate(f"T máx = {sol.u[i_max]:.1f} °C", (sol.x[i_max] * 1e3, sol.u[i_max]),
                 xytext=(-105, 12), textcoords="offset points", fontsize=9, color=INK,
-                arrowprops=dict(arrowstyle="-", color=INK_2, lw=0.8))
+                arrowprops={"arrowstyle": "-", "color": INK_2, "lw": 0.8})
     ax.set_xlim(0.0, problem.length * 1e3)
     ax.set_ylim(y_bottom, y_top)
     ax.set_xlabel("x: distancia desde la cara interior [mm]")
@@ -536,7 +536,7 @@ def roundoff_study():
     problem, exact = manufactured_case()
     offset = 300.0
     variants = {0.0: problem, offset: shifted_problem(problem, offset)}
-    ns = [20 * 2**k + 1 for k in range(0, 17)]
+    ns = [20 * 2**k + 1 for k in range(17)]
 
     h, errors = [], {c: [] for c in variants}
     for n in ns:

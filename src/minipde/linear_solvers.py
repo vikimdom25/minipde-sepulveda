@@ -1,8 +1,10 @@
-from dataclasses import dataclass
 import time
+from dataclasses import dataclass
+
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
+
 
 @dataclass
 class SolverResult:

@@ -1,6 +1,7 @@
 """One-dimensional mesh utilities."""
 import numpy as np
 
+
 def uniform_grid(a: float, b: float, n: int) -> np.ndarray:
     if isinstance(n, bool) or not isinstance(n, (int, np.integer)):
         raise TypeError("n must be an integer")

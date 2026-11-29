@@ -10,8 +10,8 @@ en forma de flujo (W/m^2); la de Dirichlet se escala por w_{1/2}.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 import numpy as np
 from numpy.polynomial.legendre import leggauss

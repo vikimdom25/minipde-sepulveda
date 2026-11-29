@@ -1,6 +1,7 @@
 """Second-order finite-difference operators on uniform 1D grids."""
 import numpy as np
 
+
 def _data(x, u, minimum):
     x, u = np.asarray(x, float), np.asarray(u, float)
     if x.ndim != 1 or u.ndim != 1 or x.shape != u.shape or x.size < minimum:

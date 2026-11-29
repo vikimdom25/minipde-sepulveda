@@ -2,10 +2,10 @@ import numpy as np
 import pytest
 
 from minipde import (
-    uniform_grid,
     assemble_poisson_1d,
-    solve_poisson_1d,
     residual_norm,
+    solve_poisson_1d,
+    uniform_grid,
 )
 
 

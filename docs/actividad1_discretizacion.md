@@ -318,6 +318,57 @@ $u_h = u(x_i)$ salvo errores de redondeo.
 Esto da un **test de referencia adicional** con la solución analítica por
 tramos del caso físico. Es una predicción que debe comprobarse.
 
+### 5.5 Redondeo y error total
+
+Cada fila interior evalúa
+$w\,(u_{i-1} - 2u_i + u_{i+1})$ con $w \sim k/\Delta x$. La diferencia
+segunda vale $\sim u''\Delta x^2$, pero se obtiene restando números de
+orden $|u|$. Es una cancelación que pierde unas
+$\log_{10}(1/\Delta x^2)$ cifras. El error total se modela como
+
+$$
+E(\Delta x) \approx C\,\Delta x^2 + \varepsilon\,\frac{|u|}{\Delta x^2},
+\qquad
+\Delta x^* \approx \left(\frac{\varepsilon\,|u|}{C}\right)^{1/4},
+$$
+
+con $\varepsilon \approx 2{,}2\cdot10^{-16}$.
+
+**Medido** con `examples/activity1_diffusion.py` (Tabla 7 y
+`figures/redondeo_truncamiento.png`), en el caso manufacturado con N de 21 a
+1 310 721:
+
+| | $u$ en su escala ($\lvert u\rvert \le 2$) | $u + 300$ (como en kelvin) |
+|---|---|---|
+| Régimen $p = 2$ | hasta $N \approx 2561$ | hasta $N \approx 1281$ |
+| Error mínimo | $\sim 10^{-9}$ en $N \approx 5000$–$10\,000$ | $1{,}1\cdot10^{-8}$ en $N = 2561$ |
+| Error con $N = 1{,}3\cdot10^6$ | $1{,}3\cdot10^{-5}$ | $2{,}1\cdot10^{-3}$ |
+
+- La pendiente para $\Delta x < \Delta x^*$ es $\approx -2$, como predice el
+  modelo. El valor predicho $\Delta x^* \approx 2{,}3\cdot10^{-4}$ cae entre
+  los mínimos medidos.
+- El mínimo de $2{,}7\cdot10^{-10}$ en $N = 10\,241$ es en parte una
+  cancelación fortuita entre los errores de truncamiento y de redondeo, que
+  tienen signo opuesto. No es representativo.
+- **Desplazar $u$ en una constante multiplica el error de redondeo** por
+  $\approx \lvert u + 300\rvert / \lvert u\rvert$, es decir, entre 100 y 170
+  veces. Es la justificación para trabajar en °C y no en K en el caso físico.
+- **En el rango de la actividad ($N \le 161$), el redondeo es unas 6 órdenes
+  de magnitud menor que el truncamiento**, así que el orden observado es
+  fiable.
+- En el caso físico con `midpoint`, el truncamiento es nulo (§5.4) y el error
+  medido, $\sim 10^{-11}$ °C, es redondeo puro, amplificado por
+  $\kappa(A) \sim 10^5$.
+
+**Sumas de magnitudes dispares.** Ninguna pierde precisión significativa:
+- $w + h_R$ en la fila de Robin: $5{,}4\cdot10^5 + 500$ en el caso físico con
+  $N = 161$. Se pierden unas 3 cifras de $h_R$ y quedan 13.
+- $w_\text{izq} + w_\text{der}$ en la interfaz composite/titanio: contraste
+  de unas 22 veces.
+- Balance global: términos de $\sim 10^4$ W/m², con un defecto de
+  $10^{-13}$ relativo. `np.sum` usa suma por pares, con error
+  $O(\varepsilon\log N)$.
+
 ---
 
 ## 6. Conservación y balance global discreto

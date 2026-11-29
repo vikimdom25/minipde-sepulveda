@@ -102,10 +102,44 @@ encima de 0 °C? ¿Qué fracción de esa potencia se pierde hacia el interior?
 | $u_\infty$ | −20 °C | Aire en condiciones de engelamiento (14 CFR 25, Apéndice C) |
 | $q'' = q\cdot e_\text{cal}$ | 20 kW/m² | Potencia del calefactor por unidad de área |
 
-> **Pendiente:** todos los valores de $k$, $h_R$ y $q''$ son órdenes de
-> magnitud razonables, no datos citados. Deben contrastarse con Bergman et
-> al. (tablas del Apéndice A) y con Bennani et al. o Thomas et al. antes de
-> la versión final del informe.
+### Justificación de los parámetros
+
+| Parámetro | Valor | Rango en la literatura | Fuente |
+|---|---|---|---|
+| $k$ del GFRP (a través del espesor) | 0,35 | 0,3–0,5 W/(m·K); la resina epoxi sola está en 0,2–0,3 | Compuesto epoxi con fibra de vidrio: 0,43 W/(m·K) a 25 °C [11]; prepreg de tejido de vidrio y epoxi: 0,45 W/(m·K) [12] |
+| $k$ de la capa calefactora | 0,30 | Como el GFRP: las capas dieléctricas de las mantas calefactoras son de prepreg de vidrio y epoxi o de termoplástico | Estructura de la manta: [13]. Se toma el extremo inferior del rango del vidrio/epoxi porque la capa es rica en resina |
+| $k$ del Ti-6Al-4V | 6,7 | 6,6–7,5 W/(m·K) a temperatura ambiente | 6,6 W/(m·K) a 20 °C (ficha técnica UNS R56400 / AMS 4930) [14] |
+| $h_R$ (punto de remanso) | 500 | 270–590 W/(m²·K) según la estimación de abajo; 150–200 W/(m²·K) lejos del remanso [15] | Correlación del cilindro en flujo cruzado [5, cap. 7] |
+| $q''$ | 20 kW/m² | 6,5–30 kW/m² en ensayos de laboratorio de un borde de ataque de composite en *running wet* [17]; ~54 kW/m² en una estimación de diseño y 4,7–8,7 kW/m² en des-hielo cíclico [16] | [16], [17] |
+
+**Estimación de $h_R$.** El borde de ataque se aproxima por un cilindro de
+diámetro $D = 2\,r_\text{LE}$, como hacen los códigos de engelamiento, y se
+usa la correlación de punto de remanso
+$\mathrm{Nu}_D = 1{,}15\,\mathrm{Re}_D^{1/2}\,\mathrm{Pr}^{1/3}$ [5]. Con aire a
+−20 °C (viscosidad por Sutherland, Pr = 0,715):
+
+| Altitud | $V$ | $r_\text{LE}$ | $\mathrm{Re}_D$ | $h_R$ [W/(m²·K)] |
+|---|---|---|---|---|
+| 0 m | 90 m/s | 1 cm | $1{,}6\cdot10^5$ | 459 |
+| 0 m | 150 m/s | 1 cm | $2{,}6\cdot10^5$ | 593 |
+| 3000 m | 90 m/s | 2 cm | $2{,}2\cdot10^5$ | 270 |
+| 3000 m | 150 m/s | 1 cm | $1{,}8\cdot10^5$ | 493 |
+
+- La capa límite en el punto de remanso es laminar incluso con estos
+  Reynolds, por eso se usa esta correlación.
+- La turbulencia del flujo libre y la rugosidad del hielo aumentan $h$.
+- El valor base de 500 W/(m²·K) está en la parte alta del rango, lo que es
+  **conservador**: exige más potencia.
+- El barrido de $h_R$ entre 250 y 1000 W/(m²·K) de la Figura 4 cubre desde un
+  remanso limpio a baja velocidad hasta un caso con turbulencia y rugosidad.
+
+**Contraste del resultado.** La potencia mínima calculada,
+$q''_\text{min} \approx 9{,}7$ kW/m² con $h_R = 500$, es del mismo orden que
+el valor de laboratorio para *running wet* en un borde de ataque de
+composite: unos 6,5 kW/m², ya con formación de hielo de *runback* aguas
+abajo [17]. El modelo no incluye el calor necesario para calentar y evaporar el
+agua que impacta, así que su $q''_\text{min}$ es una **cota inferior** de la
+potencia real (ver Limitaciones).
 
 **Variante a comentar:** con escudo de aluminio ($k \approx 160$ W/(m·K)), el
 escudo es prácticamente isotermo. Se eligió titanio para que el gradiente en
@@ -231,8 +265,23 @@ Se implementarán tres estrategias:
   (Patankar, 1980, cap. 4).
 
 **Decisión:** `midpoint` por defecto, porque $k(x)$ se conoce como función.
-La elección se justificará con un experimento que compare las tres
-estrategias en el caso físico.
+
+**Resultado del experimento** (Tabla 3 de `results/medias_interfaz.md`):
+
+- En el caso manufacturado, las tres estrategias dan $p = 2$.
+- En el caso físico, `midpoint` es exacta en los nodos: error de
+  $10^{-11}$ °C frente a la solución analítica por capas.
+- `arithmetic` y `harmonic` caen a orden 1, con errores de 2,5 y 1,2 °C en
+  $N = 21$.
+
+**Ambigüedad en el nodo de interfaz.** Con medias nodales, el valor de
+$k(x_i)$ en un nodo situado sobre la interfaz depende de cómo esté escrita
+$k(x)$ (por ejemplo, `x < 1.5e-3`) y del último bit de la coordenada
+generada por `linspace`. En la práctica, `linspace` produce exactamente
+$0{,}0015$ y $0{,}0017000000000000001$, así que ambos nodos toman la $k$ del
+material de la derecha. Si el redondeo hubiera caído por debajo, el
+resultado sería otro. Solo `midpoint` está bien definida con interfaces en
+los nodos.
 
 ### 4.3 Fuente como media sobre la celda
 
@@ -284,13 +333,42 @@ conserva el orden global 2. La derivación completa irá en
    Solutions*, Sandia Report SAND2000-1444, 2000.
 10. W. L. Oberkampf, C. J. Roy, *Verification and Validation in Scientific
     Computing*, Cambridge University Press, 2010.
+11. Sandia National Laboratories, medida de conductividad térmica de un
+    compuesto epoxi con fibra de vidrio (OSTI 1328167).
+    <https://www.osti.gov/servlets/purl/1328167> *(completar autores y
+    título)*
+12. *Journal of Materials Science*, doi:10.1007/s10853-015-9665-x
+    (conductividad a través del espesor de compuestos de fibra de vidrio).
+    *(completar autores y título)*
+13. Patente US 8 807 483 B2, *Electrothermal heater mat* (estructura de capas
+    dieléctricas y elemento calefactor).
+14. Ficha técnica Ti-6Al-4V ELI (AMS 4930/6932), Ulbrich/UPMET:
+    $k = 6{,}6$ W/(m·K) a 20 °C.
+    <https://www.upmet.com/sites/default/files/products/datasheet/ti-6al-4v-eli-datasheet.pdf>
+15. Simulación numérica del engelamiento y la protección térmica de perfiles,
+    ICAS 2004, paper 393. <https://icas.org/icas_archive/ICAS2004/PAPERS/393.PDF>
+    *(completar autores)*
+16. D. Scholz et al., *Estimation of Electrical Power Required for Deicing
+    Systems*, nota técnica, HAW Hamburg, 2009.
+    <https://www.fzt.haw-hamburg.de/pers/Scholz/Aero/Aero_TN_Deicing_09-07-14.pdf>
+    *(comprobar autoría)*
+17. *Electrically Heated Composite Leading Edges for Aircraft Anti-Icing
+    Applications* (ResearchGate 291300844). *(completar autores y revista)*
 
 ---
 
 ## 6. Pendientes
 
-- [ ] Contrastar $k$, $h_R$ y $q''$ con las referencias 2, 3 y 5.
+- [x] Contrastar $k$, $h_R$ y $q''$ con la literatura (ver "Justificación de
+      los parámetros"). Todos los valores están dentro de los rangos
+      publicados.
+- [ ] Completar los datos bibliográficos de las referencias 11, 12, 15, 16
+      y 17 a partir de los PDF.
 - [ ] Verificar de forma independiente la $q(x)$ del caso manufacturado.
 - [ ] Completar la referencia 3.
-- [ ] Derivar la discretización completa: nodo interior, nodo Dirichlet,
-      nodo Robin, error de truncamiento y estructura tridiagonal.
+- [x] Derivar la discretización completa: nodo interior, nodo Dirichlet,
+      nodo Robin, error de truncamiento y estructura tridiagonal
+      (ver `actividad1_discretizacion.md`).
+- [x] Reproducir con el solver definitivo los valores de la comprobación
+      preliminar: 13,6 °C en la superficie, 16 % perdido hacia el interior y
+      9,7 kW/m² de potencia mínima (Tabla 5).
