@@ -177,7 +177,7 @@ lo multiplica entre 100 y 175 veces.
 | Orden observado (manufacturado, $N = 21$–$161$) | $p = 2{,}000$ en $L^\infty$, $L^2$ y en los flujos de frontera |
 | Control sin $Q_M$ | $p = 0{,}999$, error unas 260 veces mayor |
 | Residuo / defecto de balance | $\sim10^{-15}$ / $\le 1{,}5\cdot10^{-13}$ |
-| Medias nodales en el caso físico ($N = 21$) | 2,5 °C (aritmética), 1,2 °C (armónica), orden 1 |
+| Medias nodales en el caso físico ($N = 21$) | 1,7 °C (aritmética), 0,86 °C (armónica), orden 1 |
 | Estudio de alineación, M6 frente a los demás | pendiente 2,0 frente a ~1,0; error máximo 0,08 °C frente a ~1 °C |
 | Anti-hielo, $q''_\text{min}$ con $h_R = 500$ | 10,0 (adiabática) a 15,1 kW/m² (Dirichlet) |
 | Pérdida hacia el interior (caso base) | 34 % (estimación con resistencias: unos 32 %) |

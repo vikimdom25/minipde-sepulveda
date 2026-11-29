@@ -353,7 +353,7 @@ Se implementaron cuatro estrategias:
 - En el caso manufacturado, todas las estrategias dan $p = 2$.
 - En el caso físico, con interfaces en los nodos, `midpoint` es exacta:
   error de $10^{-11}$ °C frente a la solución analítica por capas.
-- `arithmetic` y `harmonic` caen a orden 1, con errores de 2,5 y 1,2 °C en
+- `arithmetic` y `harmonic` caen a orden 1, con errores de 1,7 y 0,86 °C en
   $N = 21$.
 
 **Decisión definitiva: `harmonic_integral` con `breakpoints`.** La

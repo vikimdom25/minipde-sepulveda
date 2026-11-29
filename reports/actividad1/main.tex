@@ -88,7 +88,7 @@ cada cara es la de la resistencia térmica en serie entre nodos y la frontera
 Robin se trata con un balance en media celda. El sistema tridiagonal se
 resuelve con el algoritmo de Thomas de MiniPDE y se compara con
 \texttt{scipy.sparse}. Con una
-solución manufacturada y $N=21$ a $161$ nodos se observa orden $p=2{,}000$ en
+solución manufacturada y $N=21$ a $161$ nodos se observa orden $p$ entre 1,997 y 2,000 en
 las normas $L^\infty$ y $L^2$, residuos del orden de $10^{-15}$ y un defecto de
 balance global inferior a $3\cdot10^{-13}$. Un experimento de control
 confirma que, sin la fuente de la media celda, el orden cae a 1. Un estudio
@@ -184,7 +184,7 @@ potencia por unidad de área $q''$ mantiene la superficie a
     Capa / dato & Valor & Rango en la literatura & Fuente \\
     \midrule
     GFRP, $0<x<\SI{1.5}{mm}$ & $k=0{,}35$ & 0,3--0,5 \si{W.m^{-1}.K^{-1}} & \cite{sandia_gfrp,jms_gfrp} \\
-    Calefactor, \SIrange{1.5}{1.7}{mm} & $k=0{,}30$, $q=\SI{1e8}{W.m^{-3}}$ & dieléctrico de vidrio/epoxi & \cite{patent_heatermat} \\
+    Calefactor, \SIrange{1.5}{1.7}{mm} & $k=0{,}30$, $q=\SI{1e8}{W.m^{-3}}$ & dieléctrico termoplástico (PEEK, PEKK) & \cite{patent_heatermat} \\
     Escudo Ti-6Al-4V, \SIrange{1.7}{2.0}{mm} & $k=6{,}7$ & 6,6--7,5 \si{W.m^{-1}.K^{-1}} & \cite{upmet_ti64} \\
     $q''=q\,e_\text{cal}$ & \SI{20}{kW.m^{-2}} & 6,5--30 (ensayos), 31 (diseño, \emph{parting strip}) & \cite{composite_le,scholz2009} \\
     $h_R$ & \SI{500}{W.m^{-2}.K^{-1}} & 270--590 (estimado), 150--200 lejos del remanso & \cite{bergman2011,icas2004} \\
@@ -307,11 +307,15 @@ $-k(u_M-u_{M-1})/\dx=h_R(u_M-u_\infty)$, omite $Q_M$.
 
 Desarrollando en serie de Taylor en torno a $x_{i+1/2}$,
 $k_{i+1/2}(u_{i+1}-u_i)/\dx = (k u')_{i+1/2} + \tfrac{\dx^2}{24}(k u''')_{i+1/2}
-+ O(\dx^4)$. En los nodos interiores, el error de truncamiento local de la
-forma clásica es
++ O(\dx^4)$. En los nodos interiores, restando la ecuación exacta y usando
+$(ku')'''=-q''$ (derivada de \eqref{eq:modelo}), el error de truncamiento
+local de la forma clásica es
 \begin{equation}
-  \tau_i = -\frac{\dx^2}{24}\Big[(k u')''' + (k u''')' + q''\Big](x_i) + O(\dx^4) = O(\dx^2).
+  \tau_i = -\frac{\dx^2}{24}\,\big(k\,u'''\big)'(x_i) + O(\dx^4) = O(\dx^2).
 \end{equation}
+La deducción usa $k_{i+1/2}=k(x_{i+1/2})$. La media armónica integral
+\eqref{eq:harmint} difiere de ese valor en $O(\dx^2)$ cuando $k$ es suave,
+así que añade otro término $O(\dx^2)$ y el orden formal no cambia.
 En la fila de Robin, el error en flujo es $\tfrac{\dx^2}{24}(ku''')_{M-1/2}$.
 Por unidad de volumen ($\lvert V_M\rvert=\dx/2$) es $O(\dx)$, pero como el
 volumen de control es $O(\dx)$, su contribución al error global,
@@ -319,7 +323,8 @@ $e=A^{-1}\tau$, es $O(\dx^2)$ \cite{leveque2007}. Se espera por tanto
 \textbf{orden global 2}. Si se omite $Q_M$, el error de la fila es $O(\dx)$
 en flujo y el orden cae a 1.
 
-Con interfaces en los nodos y \emph{midpoint}, el esquema es \textbf{exacto
+Con interfaces en los nodos, \emph{midpoint} y la armónica integral
+coinciden (en cada celda $k$ es constante) y el esquema es \textbf{exacto
 en los nodos} para el caso físico. En cada capa $u''=-q/k$ es constante, de
 modo que $u$ es cuadrática; para una cuadrática, $(u_{i+1}-u_i)/\dx$ es
 exactamente $u'(x_{i+1/2})$, y $Q_i$ es exacta.
@@ -339,10 +344,13 @@ El sistema $A\mathbf{u}=\mathbf{b}$ es tridiagonal. Para $N=5$:
   =
   \begin{pmatrix} w_{1/2}u_0^\text{dato}\\ Q_1\\ Q_2\\ Q_3\\ h_Ru_\infty+Q_4 \end{pmatrix}.
 \end{equation}
-$A$ tiene diagonal dominante (estricta en las filas 0 y $M$) y es
-irreducible porque $w>0$. Es, por tanto, una M-matriz no singular, cumple el
-principio del máximo discreto y el algoritmo de Thomas sin pivoteo es
-estable. Salvo la fila 0, es simétrica. Sumando las filas $1..M$ y la media
+La fila 0 solo fija $u_0$, de modo que $A$ es reducible: el sistema se
+desacopla en $u_0=u_0^\text{dato}$ y un subsistema para $u_1,\dots,u_M$.
+La submatriz de las filas $1..M$ es simétrica, irreducible (porque
+$w>0$) y de diagonal dominante, estricta en la fila de Robin porque
+$h_R>0$. Es, por tanto, una M-matriz no singular, cumple el principio del
+máximo discreto, y el algoritmo de Thomas sin pivoteo es estable en todo
+el sistema. Sumando las filas $1..M$ y la media
 celda $V_0$, los flujos interiores se cancelan y queda la versión discreta
 exacta de \eqref{eq:balance}:
 $h_R(u_M-u_\infty)-\phi_0=\sum_i Q_i$. El \emph{defecto de balance}
@@ -404,7 +412,7 @@ discretización se comporta como predice la teoría.
     $\delta_\text{bal}$.
   \item \textbf{Experimento de control:} Robin sin $Q_M$, del que se espera
     $p\to1$.
-  \item \textbf{Medias de $k$:} las tres estrategias en ambos casos. En el
+  \item \textbf{Medias de $k$:} las cuatro estrategias en ambos casos. En el
     caso físico la referencia es la solución analítica por capas: el flujo
     es lineal en cada capa y $\phi(0)$ se determina con la condición de
     Robin.
@@ -422,14 +430,16 @@ discretización se comporta como predice la teoría.
 \subsection{Convergencia en el caso manufacturado}
 
 La Tabla~\ref{tab:conv} y la Figura~\ref{fig:conv} muestran un orden
-observado $p=2{,}000$ desde la malla más gruesa y en ambas normas, de modo que
-las cuatro mallas están en el régimen asintótico. El residuo ($\sim10^{-15}$)
-confirma que el sistema se resuelve con precisión de máquina, y
-$\delta_\text{bal}\le 1{,}5\cdot10^{-13}$, que el esquema es conservativo.
-Como $\delta_\text{bal}$ es la suma telescópica de los residuos de las filas
-$1..M$, no aporta información independiente. La verificación no tautológica
-compara los flujos de frontera calculados con los exactos,
-$\phi(0)=-a$ y $\phi(L)=-2a\cos a$: ambos convergen con $p=2{,}000$ y sus
+observado entre 1,997 y 2,000 desde la malla más gruesa y en ambas normas, de
+modo que las cuatro mallas están en el régimen asintótico. El residuo
+($\sim10^{-15}$) confirma que el sistema se resuelve con precisión de
+máquina. El defecto de balance, $\delta_\text{bal}\le 1{,}5\cdot10^{-13}$,
+también está en el nivel del redondeo, pero, al ser la suma telescópica de
+los residuos de las filas $1..M$, solo comprueba que el ensamblaje es
+coherente con la forma conservativa; no prueba por sí mismo que la física
+sea correcta. La verificación independiente compara los flujos de frontera
+calculados con los exactos, $\phi(0)=-a$ y $\phi(L)=-2a\cos a$: ambos
+convergen con $p\approx2{,}00$ y sus
 errores coinciden en todas las mallas (Tabla~\ref{tab:flujos}, anexo), porque
 $\phi_L-\phi_0=\int_0^L q\,dx$ se cumple exactamente tanto en el esquema como
 en la solución continua. El experimento de control (Tabla~\ref{tab:control},
@@ -463,7 +473,7 @@ En el caso manufacturado (Tabla~\ref{tab:medias}) las cuatro opciones son de
 orden 2. En el caso físico, con interfaces en los nodos, \emph{midpoint} y la
 armónica integral coinciden con la solución analítica hasta
 $10^{-11}$\,\si{\celsius}, mientras que las medias nodales caen a orden~1
-(errores de 2,5 y \SI{1.2}{\celsius} con $N=21$), porque mezclan en el nodo
+(errores de 1,7 y \SI{0.86}{\celsius} con $N=21$), porque mezclan en el nodo
 de la interfaz la $k$ de dos materiales cuyo contraste llega a 22 veces.
 
 La exactitud de \emph{midpoint} depende de que $N-1$ sea múltiplo de 20. Para
@@ -522,7 +532,7 @@ $e_\text{Ti}/k_\text{Ti}+1/h_R=4{,}5\cdot10^{-5}+2\cdot10^{-3}$
 \si{m^2.K.W^{-1}}, dominada por la convección; hacia dentro,
 $e_\text{GFRP}/k_\text{GFRP}=4{,}3\cdot10^{-3}$ \si{m^2.K.W^{-1}}. La
 estimación $R_\text{fuera}/(R_\text{fuera}+R_\text{dentro})\approx 32$\,\%
-concuerda con el 34,0\,\% de pérdida calculado (Tabla~\ref{tab:fisico}). El
+concuerda con el 34,0\,\% de pérdida calculado (Tabla~\ref{tab:fisico}, anexo). El
 balance cierra hasta $5\cdot10^{-13}$ y el error frente a la solución
 analítica es $10^{-11}$\,\si{\celsius}.
 
@@ -540,9 +550,15 @@ Dirichlet del modelo da la cota superior, \SI{15.1}{kW.m^{-2}}: una manta
 dimensionada con ella funciona sea cual sea el acoplamiento con la cavidad. Un
 primer planteamiento con $u_0=\SI{5}{\celsius}$ daba \SI{9.7}{kW.m^{-2}},
 \emph{por debajo} de la cota adiabática, lo que solo es posible si la cavidad
-aporta calor; se descartó por incoherente. El rango 10--\SI{15}{kW.m^{-2}} es
-del orden de los \SI{6.5}{kW.m^{-2}} medidos en un borde de ataque de
-composite \cite{composite_le}; el modelo omite el calor que absorbe el agua
+aporta calor; se descartó por incoherente. En un ensayo de laboratorio con
+un borde de ataque de composite \cite{composite_le}, \SI{6.5}{kW.m^{-2}}
+bastaron para mantener la superficie a unos \SI{10}{\celsius} incluso con
+agua impactando. Que esa cifra sea menor que 10--\SI{15}{kW.m^{-2}} no
+contradice el modelo: el ensayo se hizo a Mach 0,2 (unos \SI{65}{m/s}), más
+despacio que el rango de diseño de este trabajo, de modo que su coeficiente
+de convección es menor que el valor conservador $h_R=500$. Con
+$h_R=300$, por ejemplo, la cota adiabática del modelo sería
+$300\cdot20=\SI{6}{kW.m^{-2}}$. El modelo omite el calor que absorbe el agua
 que impacta, que aumentaría la potencia necesaria.
 
 \begin{figure}[htbp]
@@ -558,13 +574,6 @@ que impacta, que aumentaría la potencia necesaria.
   \caption{Caso anti-hielo ($u_0=u_\infty=\SI{-20}{\celsius}$).}
   \label{fig:fisico}
 \end{figure}
-
-\begin{table}[htbp]
-  \centering\small
-  \caption{Caso anti-hielo, $N=161$, $q''=\SI{20}{kW.m^{-2}}$, $h_R=\SI{500}{W.m^{-2}.K^{-1}}$.}
-  \label{tab:fisico}
-  \tabla{anti_hielo_resumen}
-\end{table}
 
 % =============================================================================
 \section{Conclusiones, limitaciones y mejoras}
@@ -614,7 +623,7 @@ fecha está en \path{docs/declaracion_ia.md}.
 \textbf{Comprobaciones realizadas:}
 \begin{itemize}
   \item Cada predicción teórica se contrastó numéricamente (orden 2, orden 1
-    del control, exactitud nodal, balance, $\kappa(A)$, $\dx^*$).
+    del control, exactitud nodal, balance, $\kappa(A)$, redondeo).
   \item Los tests se ejecutaron contra implementaciones con errores
     introducidos a propósito.
   \item El caso de libro se recalculó a mano.
@@ -636,6 +645,14 @@ del texto) y los cambios que introdujiste.}
 % =============================================================================
 \appendix
 \section{Tablas complementarias}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Caso anti-hielo, $N=161$, $q''=\SI{20}{kW.m^{-2}}$, $h_R=\SI{500}{W.m^{-2}.K^{-1}}$.}
+  \label{tab:fisico}
+  \tabla{anti_hielo_resumen}
+\end{table}
+
 
 \begin{table}[htbp]
   \centering\small
