@@ -12,6 +12,15 @@ def relative_residual(A,x,b):
     return float(np.linalg.norm(r)/(den if den else 1.0))
 
 
+def l2_error(x, numerical, exact):
+    """Norma L2 discreta del error con pesos trapezoidales.
+
+    ||e||_{2,h} = sqrt(sum_i w_i e_i^2), w_0 = w_M = dx/2, w_i = dx en el resto.
+    Aproxima la norma continua en L2(0, L), así que es comparable entre mallas.
+    """
+    raise NotImplementedError
+
+
 def observed_order(h, error):
     h, e = np.asarray(h, float), np.asarray(error, float)
     if h.ndim != 1 or e.shape != h.shape or h.size < 2 or np.any(h <= 0) or np.any(e <= 0):
