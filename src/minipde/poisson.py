@@ -4,28 +4,13 @@ import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
 
+from minipde.mesh import uniform_spacing
+
 
 def _grid(x):
+    """Valida una malla uniforme con al menos 3 nodos (ver mesh.uniform_spacing)."""
     x = np.asarray(x, float)
-
-    if x.ndim != 1:
-        raise ValueError("invalid grid")
-
-    if x.size < 3:
-        raise ValueError("invalid grid")
-
-    if not np.all(np.isfinite(x)):
-        raise ValueError("invalid grid")
-
-    dx = np.diff(x)
-
-    if np.any(dx <= 0):
-        raise ValueError("uniform grid required")
-
-    if not np.allclose(dx, dx[0], rtol=1e-12, atol=1e-14):
-        raise ValueError("uniform grid required")
-
-    return x, float(dx[0])
+    return x, uniform_spacing(x, min_nodes=3)
 
 
 def assemble_poisson_1d(

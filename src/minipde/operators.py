@@ -1,17 +1,17 @@
 """Second-order finite-difference operators on uniform 1D grids."""
 import numpy as np
 
+from minipde.mesh import uniform_spacing
+
 
 def _data(x, u, minimum):
+    """Valida (x, u) sobre una malla uniforme y devuelve (u, dx)."""
     x, u = np.asarray(x, float), np.asarray(u, float)
     if x.ndim != 1 or u.ndim != 1 or x.shape != u.shape or x.size < minimum:
         raise ValueError("incompatible one-dimensional data")
-    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(u)):
+    if not np.all(np.isfinite(u)):
         raise ValueError("data must be finite")
-    dx = np.diff(x)
-    if np.any(dx <= 0) or not np.allclose(dx, dx[0], rtol=1e-12, atol=1e-14):
-        raise ValueError("a strictly increasing uniform grid is required")
-    return u, float(dx[0])
+    return u, uniform_spacing(x, min_nodes=minimum)
 
 def first_derivative(x, u):
     u, h = _data(x, u, 3); out = np.empty_like(u)

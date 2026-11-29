@@ -53,7 +53,7 @@ from minipde.models.diffusion_stationary import (
     integrate_source,
     solve_diffusion_1d,
 )
-from minipde.verification import l2_error, max_error, observed_order
+from minipde.verification import l2_error, max_error, observed_order, relative_residual
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG_DIR = ROOT / "figures"
@@ -139,9 +139,16 @@ def anti_icing_case(
     q_flux: float = 20e3,  # W/m^2, potencia del calefactor por unidad de área
     h_r: float = 500.0,  # W/(m^2 K)
     t_inf: float = -20.0,  # °C
-    t_in: float = 5.0,  # °C
+    t_in: float = -20.0,  # °C: cara interior a la temperatura de la cavidad (= T∞)
 ) -> StationaryDiffusionProblem:
-    """Anti-hielo electrotérmico (ver docs/actividad1_formulacion.md, §2)."""
+    """Anti-hielo electrotérmico (ver docs/actividad1_formulacion.md, §2).
+
+    La cara interior se impone a la temperatura de la cavidad no calefactada,
+    que se toma igual a T∞. Es el límite h_int -> ∞ de una condición Robin
+    interior y da una cota superior (conservadora) de las pérdidas hacia el
+    interior; la condición adiabática habitual en la literatura da la cota
+    inferior. Ver inner_boundary_study().
+    """
     q_vol = q_flux / (HEATER.x1 - HEATER.x0)  # W/m^3
 
     def k(x):
@@ -165,18 +172,37 @@ def anti_icing_case(
     )
 
 
-def anti_icing_exact(x, q_flux=20e3, h_r=500.0, t_inf=-20.0, t_in=5.0):
-    """Solución analítica por capas del caso anti-hielo.
+def layered_solution(x, q_flux=20e3, h_r=500.0, t_inf=-20.0, inner=("dirichlet", -20.0)):
+    """Solución analítica por capas del caso anti-hielo, con distintas condiciones interiores.
 
     En cada capa j, con s = x - a_j:  φ(x) = φ(a_j) + q_j s  y
     u(x) = u(a_j) - [φ(a_j) s + q_j s²/2] / k_j.
-    u(L) es afín en el flujo φ0 de x=0; la condición Robin lo determina.
+
+    ``inner`` define la cara x = 0:
+        ("dirichlet", T0)         u(0) = T0
+        ("robin", h_int, T_cav)   -φ(0) = h_int (u(0) - T_cav)   (calor hacia la cavidad)
+        ("adiabatic",)            φ(0) = 0
+    La condición Robin exterior es afín en el parámetro libre (φ0 o u(0)), así
+    que se resuelve con dos evaluaciones.
+    Devuelve (u(x), φ(0), φ(L)).
     """
     q_vol = {HEATER.name: q_flux / (HEATER.x1 - HEATER.x0)}
+    kind = inner[0]
 
-    def march(phi0, x_eval):
+    def start(p):  # p: parámetro libre -> (u(0), φ(0))
+        if kind == "dirichlet":
+            return inner[1], p
+        if kind == "robin":
+            h_int, t_cav = inner[1], inner[2]
+            return t_cav - p / h_int, p
+        if kind == "adiabatic":
+            return p, 0.0
+        raise ValueError(f"unknown inner condition {kind!r}")
+
+    def march(p, x_eval):
         u_eval = np.empty_like(x_eval)
-        u_a, phi_a = t_in, phi0
+        u_a, phi_a = start(p)
+        phi_0 = phi_a
         for layer in LAYERS:
             qj = q_vol.get(layer.name, 0.0)
             inside = (x_eval >= layer.x0) & (x_eval <= layer.x1)
@@ -185,16 +211,21 @@ def anti_icing_exact(x, q_flux=20e3, h_r=500.0, t_inf=-20.0, t_in=5.0):
             t = layer.x1 - layer.x0
             u_a -= (phi_a * t + 0.5 * qj * t**2) / layer.k
             phi_a += qj * t
-        return u_eval, u_a, phi_a
+        return u_eval, u_a, phi_0, phi_a
 
-    # Robin: φ(L) - h (u(L) - T∞) = 0, afín en φ0 -> se resuelve con dos evaluaciones.
-    def robin_residual(phi0):
-        _, u_L, phi_L = march(phi0, np.empty(0))
+    def robin_residual(p):
+        _, u_L, _, phi_L = march(p, np.empty(0))
         return phi_L - h_r * (u_L - t_inf)
 
     r0, r1 = robin_residual(0.0), robin_residual(1.0)
-    phi0 = -r0 / (r1 - r0)
-    return march(phi0, np.asarray(x, dtype=float))[0]
+    p = -r0 / (r1 - r0)
+    u, _, phi_0, phi_L = march(p, np.asarray(x, dtype=float))
+    return u, phi_0, phi_L
+
+
+def anti_icing_exact(x, q_flux=20e3, h_r=500.0, t_inf=-20.0, t_in=-20.0):
+    """Solución analítica por capas con Dirichlet interior (la del modelo)."""
+    return layered_solution(x, q_flux, h_r, t_inf, ("dirichlet", t_in))[0]
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +301,13 @@ LATEX_HEADERS = {
         r"$N$", r"$h$", r"\emph{midpoint} ($u$)", r"\emph{midpoint} ($u+300$)",
         r"\emph{h.\ integral} ($u$)", r"\emph{h.\ integral} ($u+300$)",
     ],
+    "flujos_frontera": [
+        r"$N$", r"$h$", r"$|\phi_0-\phi(0)|$", r"$p$", r"$|\phi_L-\phi(L)|$", r"$p$",
+    ],
+    "anti_hielo_condicion_interior": [
+        r"Condición en la cara interior", r"$T_\mathrm{sup}$ [\si{\celsius}]",
+        r"Pérdida interior [\%]", r"$q''_\mathrm{min}$ [\si{kW.m^{-2}}]",
+    ],
     "alineacion_barrido": [
         r"Geom.", r"Mec.", r"Descripción", r"$E_\infty$, $N{=}21$", r"$E_\infty$, $N{=}161$",
         r"máx $E_\infty$", r"mediana $E_\infty$", r"pendiente", r"máx $\Delta\phi(L)/q''$",
@@ -291,7 +329,8 @@ _LATEX_REPLACEMENTS = (
     ("−φ(0)", r"$-\phi(0)$"), ("φ(L)", r"$\phi(L)$"), ("φ", r"$\phi$"),
     ("T∞", r"$T_\infty$"), ("∞", r"$\infty$"), ("q''", r"$q''$"), ("h\\_R", r"$h_R$"),
     ("W/m²", r"\si{W.m^{-2}}"), ("°C", r"\si{\celsius}"), ("−", "$-$"),
-    ("∫", r"$\int$"), ("≥", r"$\ge$"), ("{i+1/2}", "{i+1/2}"),
+    ("∫", r"$\int$"), ("≥", r"$\ge$"), ("T₀", r"$T_0$"), ("T\\_cav", r"$T_\mathrm{cav}$"),
+    ("h\\_int", r"$h_\mathrm{int}$"), ("W/(m²K)", r"\si{W.m^{-2}.K^{-1}}"),
 )
 
 
@@ -307,9 +346,9 @@ def orders(h, e) -> list:
     return ["—"] + [float(v) for v in observed_order(h, e)]
 
 
-def relative_residual(sol) -> float:
-    s = sol.system
-    return float(np.linalg.norm(s.rhs - s.matvec(sol.u)) / np.linalg.norm(s.rhs))
+def solution_residual(sol) -> float:
+    """||b - A u|| / ||b|| del sistema con el que se obtuvo la solución."""
+    return relative_residual(sol.system.to_sparse(), sol.u, sol.system.rhs)
 
 
 def solve_without_half_cell_source(problem, n):
@@ -327,15 +366,21 @@ def solve_without_half_cell_source(problem, n):
 
 def manufactured_study():
     problem, exact = manufactured_case()
-    h, e_inf, e_l2, res, bal, e_ctrl = [], [], [], [], [], []
+    # Flujos exactos φ = -k u' en las fronteras (u' = a cos(a x), k = 1 + x²).
+    phi0_exact = -problem.conductivity(0.0) * A_MMS
+    phiL_exact = -problem.conductivity(1.0) * A_MMS * np.cos(A_MMS)
+    h, e_inf, e_l2, res, bal, e_ctrl, e_phi0, e_phiL = [], [], [], [], [], [], [], []
     for n in REFINEMENT:
         sol = solve_diffusion_1d(problem, n)
         ue = exact(sol.x)
         h.append(sol.x[1] - sol.x[0])
         e_inf.append(max_error(sol.u, ue))
         e_l2.append(l2_error(sol.x, sol.u, ue))
-        res.append(relative_residual(sol))
+        res.append(solution_residual(sol))
         bal.append(balance_defect(sol))
+        phi0, phiL = boundary_fluxes(sol)
+        e_phi0.append(abs(phi0 - phi0_exact))
+        e_phiL.append(abs(phiL - phiL_exact))
         xc, uc = solve_without_half_cell_source(problem, n)
         e_ctrl.append(max_error(uc, exact(xc)))
 
@@ -357,6 +402,20 @@ def manufactured_study():
             for i, n in enumerate(REFINEMENT)
         ],
         "Tabla 2. Experimento de control: Robin sin la fuente de la media celda",
+    )
+    # δ_bal es, por la suma telescópica, la suma de los residuos de las filas
+    # 1..M: confirma la conservación pero no aporta información independiente.
+    # La verificación no tautológica del balance es comparar los flujos de
+    # frontera calculados con los exactos.
+    save_table(
+        "flujos_frontera",
+        ["N", "h", "error φ(0)", "p", "error φ(L)", "p"],
+        [
+            [n, h[i], e_phi0[i], orders(h, e_phi0)[i], e_phiL[i], orders(h, e_phiL)[i]]
+            for i, n in enumerate(REFINEMENT)
+        ],
+        "Tabla 1b. Caso manufacturado: error en los flujos de frontera "
+        f"(exactos: φ(0) = {phi0_exact:.6f}, φ(L) = {phiL_exact:.6f})",
     )
 
     # Figura 1: solución numérica frente a manufacturada.
@@ -457,7 +516,7 @@ def solver_study():
             rows.append([
                 name, n,
                 float(np.max(np.abs(a.u - b.u)) / np.max(np.abs(b.u))),
-                relative_residual(a), relative_residual(b),
+                solution_residual(a), solution_residual(b),
                 float(cond),
                 out["thomas"][1] * 1e3, out["scipy"][1] * 1e3,
             ])
@@ -527,7 +586,7 @@ def physical_study():
             ["q'' mínima (T_sup = 0 °C, h_R = 500)", minimum_power(500.0), "W/m²"],
         ],
         f"Tabla 5. Anti-hielo electrotérmico (N = {n}, q'' = 20 kW/m², h_R = 500 W/(m²K), "
-        "T∞ = −20 °C, T₀ = 5 °C)",
+        "T∞ = −20 °C, T₀ = T∞ = −20 °C)",
     )
 
     # Figura 3: perfil de temperatura con las capas.
@@ -552,7 +611,7 @@ def physical_study():
     ax.set_ylim(y_bottom, y_top)
     ax.set_xlabel("x: distancia desde la cara interior [mm]")
     ax.set_ylabel("Temperatura [°C]")
-    ax.set_title("Anti-hielo: q'' = 20 kW/m², $h_R$ = 500 W/(m²K), T∞ = −20 °C, T₀ = 5 °C",
+    ax.set_title("Anti-hielo: q'' = 20 kW/m², $h_R$ = 500 W/(m²K), T∞ = T₀ = −20 °C",
                  loc="left", color=INK, fontsize=10)
     ax.grid(False, axis="x")
     fig.tight_layout()
@@ -584,6 +643,48 @@ def physical_study():
         ["h_R [W/(m²K)]", "q'' mínima [W/m²]", "q'' mínima [kW/m²]"],
         rows,
         "Tabla 6. Potencia mínima para mantener la superficie a 0 °C (T∞ = −20 °C)",
+    )
+
+
+def inner_boundary_study():
+    """Sensibilidad a la condición de la cara interior (solución analítica por capas).
+
+    En la literatura de protección electrotérmica la cara interior suele
+    tratarse como adiabática (Bennani et al. 2023; Bu et al. 2020): cota
+    INFERIOR de las pérdidas. Una Dirichlet a la temperatura de la cavidad es el
+    límite h_int -> ∞ de una Robin interior: cota SUPERIOR. Entre ambas, una
+    Robin con convección natural en la cavidad (h_int ~ 2-10 W/(m²K)).
+    """
+    t_inf, h_r, q_ref = -20.0, 500.0, 20e3
+    variants = [
+        ("Adiabática (estándar en la literatura)", ("adiabatic",)),
+        ("Robin, h_int = 5 W/(m²K), T_cav = T∞", ("robin", 5.0, t_inf)),
+        ("Robin, h_int = 50 W/(m²K), T_cav = T∞", ("robin", 50.0, t_inf)),
+        ("Dirichlet T₀ = T∞ (caso base)", ("dirichlet", t_inf)),
+        ("Dirichlet T₀ = 5 °C (versión anterior)", ("dirichlet", 5.0)),
+    ]
+    L = np.array([LAYERS[-1].x1])
+    rows = []
+    for label, inner in variants:
+        u, phi_0, _ = layered_solution(L, q_ref, h_r, t_inf, inner)
+        t0 = layered_solution(L, 0.0, h_r, t_inf, inner)[0][0]
+        t1 = layered_solution(L, 1.0e4, h_r, t_inf, inner)[0][0]
+        q_min = -t0 / (t1 - t0) * 1.0e4  # T_sup es afín en q''
+        loss = -phi_0 / q_ref * 100
+        rows.append([label, float(u[0]), 0.0 if abs(loss) < 1e-9 else float(loss), q_min / 1e3])
+
+    # El solver (Dirichlet) debe reproducir las dos filas Dirichlet.
+    for t_in, row in ((t_inf, rows[3]), (5.0, rows[4])):
+        sol = solve_diffusion_1d(anti_icing_case(t_in=t_in), REFINEMENT[-1])
+        assert abs(sol.u[-1] - row[1]) < 1e-8, "el solver no reproduce la solución analítica"
+
+    save_table(
+        "anti_hielo_condicion_interior",
+        ["Condición en la cara interior", "T_sup [°C]", "Pérdida interior [%]",
+         "q'' mínima [kW/m²]"],
+        rows,
+        "Tabla 9. Condición de la cara interior (q'' = 20 kW/m², h_R = 500 W/(m²K), "
+        "T∞ = −20 °C; solución analítica por capas)",
     )
 
 
@@ -707,6 +808,7 @@ def main() -> None:
     interface_study()
     solver_study()
     physical_study()
+    inner_boundary_study()
     roundoff_study()
     print(f"Figuras guardadas en {FIG_DIR.relative_to(ROOT)}/ y tablas en "
           f"{RES_DIR.relative_to(ROOT)}/")
