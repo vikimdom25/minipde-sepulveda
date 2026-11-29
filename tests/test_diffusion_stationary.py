@@ -14,6 +14,10 @@ Organización:
   6. Resolución lineal, residuo y balance global.
 """
 
+import importlib.util
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -182,6 +186,56 @@ def test_unknown_interface_method_raises():
     x = np.linspace(0.0, 1.0, 5)
     with pytest.raises(ValueError):
         face_conductivity(x, lambda s: np.ones_like(s), method="geometric")
+
+
+# ---------------------------------------------------------------------------
+# 1b. Datos del caso manufacturado (comprobación independiente de q y u_inf)
+# ---------------------------------------------------------------------------
+
+
+def _example_manufactured_problem():
+    """Caso manufacturado del script que genera las tablas del informe."""
+    path = Path(__file__).resolve().parents[1] / "examples" / "activity1_diffusion.py"
+    spec = importlib.util.spec_from_file_location("activity1_diffusion", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(spec.name, module)  # dataclasses lo busca en sys.modules
+    spec.loader.exec_module(sys.modules[spec.name])
+    return sys.modules[spec.name].manufactured_case()[0]
+
+
+@pytest.mark.parametrize(
+    "get_problem",
+    [lambda: manufactured_problem()[0], _example_manufactured_problem],
+    ids=["tests", "examples/activity1_diffusion"],
+)
+def test_manufactured_source_and_robin_data(get_problem):
+    """q = -(k u')' y u_inf = u(1) + k(1) u'(1) / h_R, comprobados sin usar la fórmula de q.
+
+    -(k u')' se evalúa con diferencias centradas de 6.º orden sobre F = k u'
+    (u' = a cos(a x) es inmediata); su error es ~ d^6 F^(7) ~ 1e-12. Así se
+    verifica la función q(x) que usa el código, no solo su expresión escrita.
+    También se comprueba con SymPy fuera del repositorio:
+    q_sympy - q_informe = 0 y u_inf = 1 + sqrt(2)/2 - 3 sqrt(2) pi / 8.
+    """
+    problem = get_problem()
+    a = A_MMS
+    k = problem.conductivity
+
+    def flux(s):  # F = k u'
+        return k(s) * a * np.cos(a * s)
+
+    x = np.linspace(0.0, 1.0, 101)
+    d = 1e-3
+    dF = (-flux(x - 3 * d) + 9 * flux(x - 2 * d) - 45 * flux(x - d)
+          + 45 * flux(x + d) - 9 * flux(x + 2 * d) + flux(x + 3 * d)) / (60 * d)
+    np.testing.assert_allclose(problem.source(x), -dF, rtol=0, atol=1e-9)
+
+    # Forma cerrada de u_inf (h_R = 2, u = 1 + sin(a x), k(1) = 2).
+    u_inf = 1.0 + np.sqrt(2.0) / 2.0 - 3.0 * np.sqrt(2.0) * np.pi / 8.0
+    assert problem.right.h == 2.0
+    assert problem.right.u_inf == pytest.approx(u_inf, rel=1e-14)
+    assert problem.right.u_inf == pytest.approx(0.0410256793772, abs=1e-12)
+    assert problem.left.value == pytest.approx(1.0)  # u(0) = 1
 
 
 # ---------------------------------------------------------------------------

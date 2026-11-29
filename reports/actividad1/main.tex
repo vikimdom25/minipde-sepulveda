@@ -151,7 +151,13 @@ $a=3\pi/4$ \cite{roache2002,salari2000}. Sustituyendo en \eqref{eq:modelo},
 La elección garantiza que $u$ no es un polinomio de grado $\le 2$ (el
 esquema no la reproduce exactamente), que $k$ varía y que $u'(L)\neq 0$, de
 modo que la condición de Robin intercambia flujo y queda verificada de verdad.
-\pendiente{indicar cómo se comprobó de forma independiente la expresión de $q(x)$.}
+La expresión de $q(x)$ se comprobó de forma independiente con cálculo
+simbólico (SymPy: la diferencia con la fórmula se simplifica a 0). También se
+comprobó numéricamente, comparando la fuente implementada con $-(ku')'$
+evaluada por diferencias centradas de sexto orden: la diferencia máxima es
+$\sim10^{-12}$, y esta comprobación forma parte de los tests. El valor
+$u_\infty = 1+\sqrt2/2-3\sqrt2\,\pi/8 \approx 0{,}041026$ coincide con el
+usado en el código.
 
 \subsection{Caso físico: anti-hielo electrotérmico}
 
@@ -377,8 +383,8 @@ código resuelve correctamente las ecuaciones discretas y que el error de
 discretización se comporta como predice la teoría.
 
 \begin{itemize}
-  \item \textbf{Tests automatizados} (\texttt{pytest -q}, 58 tests del
-    modelo y 100 en total). Cubren los tres tipos exigidos: \emph{ensamblaje}
+  \item \textbf{Tests automatizados} (\texttt{pytest -q}, 60 tests del
+    modelo y 102 en total). Cubren los tres tipos exigidos: \emph{ensamblaje}
     (fila a fila con $N=5$, simetría, dominancia diagonal), \emph{condición de
     contorno} (Dirichlet exacta; Robin exacta para soluciones lineal y
     cuadrática, esta última solo si se incluye $Q_M$) y \emph{caso de
