@@ -1,11 +1,11 @@
 Magnitud,Valor,Unidades
-T superficie exterior,13.551041137627019,°C
-T máxima,18.98788249110659,°C
+T superficie exterior,13.551041137662777,°C
+T máxima,18.987882491139356,°C
 Posición de T máxima,1.5375,mm
 Potencia generada q'',20000.0,W/m²
-Flujo al aire φ(L),16775.52056881351,W/m²
-Flujo hacia el interior −φ(0),3224.479431182139,W/m²
-Fracción perdida hacia el interior,16.122397155910694,%
-Defecto de balance,2.1209416445344802e-13,–
-Error máx. frente a la solución analítica por capas,9.531930800221744e-12,°C
-"q'' mínima (T_sup = 0 °C, h_R = 500)",9736.113248192167,W/m²
+Flujo al aire φ(L),16775.52056883139,W/m²
+Flujo hacia el interior −φ(0),3224.4794311897986,W/m²
+Fracción perdida hacia el interior,16.122397155948992,%
+Defecto de balance,1.065927790477879e-12,–
+Error máx. frente a la solución analítica por capas,2.6680879727791762e-11,°C
+"q'' mínima (T_sup = 0 °C, h_R = 500)",9736.11324819136,W/m²

@@ -61,7 +61,12 @@ $$
 
 $w_{i+1/2}$ es la **conductancia** de la cara, el inverso de la resistencia
 térmica entre los nodos $i$ e $i+1$. El cálculo de $k_{i+1/2}$
-(`midpoint`, `arithmetic` o `harmonic`) se describe en la formulación, §4.2.
+(`midpoint`, `arithmetic`, `harmonic` o `harmonic_integral`, que es la opción
+por defecto) se describe en la formulación, §4.2, y su elección se justifica
+en [actividad1_alineacion.md](actividad1_alineacion.md). Con
+`harmonic_integral`, $w_{i+1/2} = 1\big/\!\int_{x_i}^{x_{i+1}} dx/k$ es
+literalmente la conductancia de la resistencia térmica en serie entre los
+dos nodos.
 
 ### Fuente integrada en cada volumen
 
@@ -319,6 +324,16 @@ Esto da un **test de referencia adicional** con la solución analítica por
 tramos del caso físico. Es una predicción que debe comprobarse.
 
 ### 5.5 Redondeo y error total
+
+> **Actualización.** Las cifras de esta sección se obtuvieron con `midpoint`
+> y $w = k/\Delta x_\text{nominal}$, y describen el **caso pesimista**. Gran
+> parte del redondeo amplificado se debía a una inconsistencia de orden
+> $\varepsilon$ entre el $\Delta x$ nominal y la longitud real de las celdas
+> que produce `linspace`. Con `harmonic_integral`, que es el método por
+> defecto y es consistente con la geometría, el error con
+> $N = 1{,}3\cdot10^6$ baja de $1{,}3\cdot10^{-5}$ a $3{,}2\cdot10^{-8}$.
+> Ver las Tablas 7 y 8 (`results/redondeo*.md`) y
+> [actividad1_alineacion.md](actividad1_alineacion.md), §6.
 
 Cada fila interior evalúa
 $w\,(u_{i-1} - 2u_i + u_{i+1})$ con $w \sim k/\Delta x$. La diferencia

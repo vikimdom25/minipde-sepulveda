@@ -69,7 +69,8 @@ El script genera, sin pasos manuales:
 | `figures/convergencia_loglog.png` | Error L∞ y L2 frente a h, con rectas de referencia h y h² |
 | `figures/anti_hielo_perfil.png` | Perfil de temperatura en el laminado, numérico frente a analítico |
 | `figures/anti_hielo_potencia_minima.png` | Temperatura de superficie frente a la potencia, para varios $h_R$ |
-| `figures/redondeo_truncamiento.png` | Error total frente a h hasta ~10⁶ nodos: truncamiento (h²) frente a redondeo (ε\|u\|/h²) |
+| `figures/redondeo_truncamiento.png` | Error total frente a h hasta ~10⁶ nodos: truncamiento (h²) frente a redondeo, con dos formas de calcular k en las caras |
+| `figures/alineacion_interfaces.png` y `results/alineacion_*` | Estudio de interfaces no alineadas con la malla (`python examples/interface_alignment_study.py`, unos 20 s) |
 | `results/*.csv`, `results/*.md` | Tablas: convergencia, control Robin, medias de k, solvers, caso físico y redondeo |
 
 `figures/` y `results/` están versionadas: son las salidas usadas en el
@@ -81,6 +82,7 @@ informe, y el script las regenera de forma idéntica (unos 12 s).
 |---|---|
 | Formulación, parámetros y supuestos | [docs/actividad1_formulacion.md](docs/actividad1_formulacion.md) |
 | Discretización, truncamiento y balance | [docs/actividad1_discretizacion.md](docs/actividad1_discretizacion.md) |
+| Elección de k en las caras (interfaces no alineadas) | [docs/actividad1_alineacion.md](docs/actividad1_alineacion.md) |
 | Condiciones de contorno | [src/minipde/boundary_conditions.py](src/minipde/boundary_conditions.py) |
 | Modelo, ensamblaje y post-proceso | [src/minipde/models/diffusion_stationary.py](src/minipde/models/diffusion_stationary.py) |
 | Solver propio (Thomas) | [src/minipde/linear_solvers.py](src/minipde/linear_solvers.py) |

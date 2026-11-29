@@ -9,6 +9,6 @@
 | Flujo al aire φ(L) | 1.678e+04 | W/m² |
 | Flujo hacia el interior −φ(0) | 3224.4794 | W/m² |
 | Fracción perdida hacia el interior | 16.1224 | % |
-| Defecto de balance | 2.121e-13 | – |
-| Error máx. frente a la solución analítica por capas | 9.532e-12 | °C |
+| Defecto de balance | 1.066e-12 | – |
+| Error máx. frente a la solución analítica por capas | 2.668e-11 | °C |
 | q'' mínima (T_sup = 0 °C, h_R = 500) | 9736.1132 | W/m² |

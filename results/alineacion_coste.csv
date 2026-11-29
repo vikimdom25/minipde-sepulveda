@@ -1,0 +1,8 @@
+Mec.,Descripción,t coeficientes N=161 [ms],t coeficientes N=100001 [ms]
+M1,"k en punto medio, Q Gauss",0.10200399963650852,27.022333330630016
+M1q,"k en punto medio, Q partida",0.18104399961885065,25.861166660130646
+M2,media aritmética nodal,0.10076800012029707,29.993333329912275
+M3,media armónica nodal,0.10051599994767457,29.07493333138215
+M4,armónica integral sin partir,0.1329460000852123,47.26956666369612
+M5,"armónica integral partida, Q Gauss",0.21798400033731014,47.29906666519431
+M6,"armónica integral partida, Q partida",0.29261199990287423,48.51763333620814

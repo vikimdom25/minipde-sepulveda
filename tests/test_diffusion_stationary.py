@@ -19,6 +19,7 @@ import pytest
 
 from minipde.boundary_conditions import DirichletBC, RobinBC
 from minipde.models.diffusion_stationary import (
+    DEFAULT_INTERFACE,
     StationaryDiffusionProblem,
     assemble_diffusion_1d,
     balance_defect,
@@ -29,7 +30,7 @@ from minipde.models.diffusion_stationary import (
 )
 from minipde.verification import l2_error, max_error, observed_order
 
-INTERFACES = ["midpoint", "arithmetic", "harmonic"]
+INTERFACES = ["midpoint", "arithmetic", "harmonic", "harmonic_integral"]
 REFINEMENT = [21, 41, 81, 161]
 
 
@@ -390,13 +391,23 @@ def test_log_conductivity_reference_solution():
         left=DirichletBC(u0),
         right=RobinBC(h=h, u_inf=u_inf),
     )
-    h_list, err = [], []
-    for n in REFINEMENT:
-        sol = solve_diffusion_1d(problem, n)
-        ue = u0 - phi / (k0 * beta) * np.log(1.0 + beta * sol.x)
-        h_list.append(sol.x[1] - sol.x[0])
-        err.append(max_error(sol.u, ue))
+    def errors(interface):
+        h_list, err = [], []
+        for n in REFINEMENT:
+            sol = solve_diffusion_1d(problem, n, interface=interface)
+            ue = u0 - phi / (k0 * beta) * np.log(1.0 + beta * sol.x)
+            h_list.append(sol.x[1] - sol.x[0])
+            err.append(max_error(sol.u, ue))
+        return h_list, np.array(err)
+
+    # k en el punto medio: orden 2.
+    h_list, err = errors("midpoint")
     assert np.all(np.abs(observed_order(h_list, err) - 2.0) < 0.1)
+    # Media armónica integral: con q = 0 el flujo es constante y
+    # phi = -(u_{i+1} - u_i) / ∫ dx/k es exacto -> esquema exacto en los nodos
+    # para cualquier k(x) (salvo la cuadratura de 1/k).
+    _, err = errors("harmonic_integral")
+    assert np.all(err < 1e-12)
 
 
 @pytest.mark.parametrize("n", [15, 57])  # dx = 5 mm y 1.25 mm: la interfaz cae en un nodo
@@ -459,3 +470,93 @@ def test_anti_icing_energy_split():
     generated = 1.0e8 * 0.2e-3
     assert phiL - phi0 == pytest.approx(generated, rel=1e-10)
     assert phiL > 0.0 and phi0 < 0.0  # sale al aire y hacia el interior
+
+
+# ---------------------------------------------------------------------------
+# 7. Interfaces no alineadas con la malla (docs/actividad1_alineacion.md)
+# ---------------------------------------------------------------------------
+
+
+def incropera_wall_with(breakpoints):
+    """Pared de Incropera; solución exacta: 140 - 1e4 x^2 en A, lineal en B."""
+    return StationaryDiffusionProblem(
+        length=0.070,
+        conductivity=lambda x: np.where(x < 0.050, 75.0, 150.0),
+        source=lambda x: np.where(x < 0.050, 1.5e6, 0.0),
+        left=DirichletBC(140.0),
+        right=RobinBC(h=1000.0, u_inf=30.0),
+        breakpoints=breakpoints,
+    )
+
+
+def incropera_exact(x):
+    return np.where(x <= 0.050, 140.0 - 1.0e4 * x**2, 115.0 - 500.0 * (x - 0.050))
+
+
+# N-1 nunca múltiplo de 7: la interfaz (x = 50 mm = 5/7 L) cae siempre dentro de una celda.
+UNALIGNED_N = [n for n in range(10, 201) if (n - 1) % 7 != 0]
+
+
+def fitted_slope(problem, interface=DEFAULT_INTERFACE):
+    """Pendiente de mínimos cuadrados de log E∞ frente a log h sobre UNALIGNED_N.
+
+    Con interfaces dentro de celdas, el orden entre dos mallas oscila porque la
+    posición relativa de la interfaz cambia; la pendiente ajustada no.
+    """
+    h, e = [], []
+    for n in UNALIGNED_N:
+        sol = solve_diffusion_1d(problem, n, interface=interface)
+        h.append(problem.length / (n - 1))
+        e.append(max_error(sol.u, incropera_exact(sol.x)))
+    h, e = np.array(h), np.array(e)
+    return np.polyfit(np.log(h), np.log(e), 1)[0], e / h**2
+
+
+def test_default_interface_is_harmonic_integral():
+    assert DEFAULT_INTERFACE == "harmonic_integral"
+
+
+@pytest.mark.parametrize("bp", [(-0.1,), (1.0,), (0.6, 0.4), (0.3, 0.3), (np.nan,)])
+def test_breakpoints_must_be_increasing_and_inside_domain(bp):
+    with pytest.raises(ValueError):
+        StationaryDiffusionProblem(
+            length=1.0,
+            conductivity=lambda x: np.ones_like(x),
+            source=lambda x: np.zeros_like(x),
+            left=DirichletBC(0.0),
+            right=RobinBC(h=1.0, u_inf=0.0),
+            breakpoints=bp,
+        )
+
+
+def test_harmonic_integral_is_series_resistance():
+    # Celda [0, 1] con k = 1 en [0, 0.25) y k = 3 después: R = 0.25/1 + 0.75/3 = 0.5.
+    x = np.array([0.0, 1.0, 2.0])
+    k = lambda s: np.where(s < 0.25, 1.0, 3.0)
+    np.testing.assert_allclose(
+        face_conductivity(x, k, "harmonic_integral", breakpoints=(0.25,)), [2.0, 3.0]
+    )
+    # Sin declarar la interfaz, Gauss no integra el salto exactamente.
+    assert face_conductivity(x, k, "harmonic_integral")[0] != pytest.approx(2.0, rel=1e-6)
+
+
+def test_integrate_source_breakpoint_inside_half_cell_is_exact():
+    x = np.linspace(0.0, 1.0, 5)  # semiceldas de 0.125; la interfaz 0.6 cae en [0.5, 0.625]
+    Q = integrate_source(x, lambda s: np.where(s > 0.6, 1.0, 0.0), breakpoints=(0.6,))
+    np.testing.assert_allclose(Q, [0.0, 0.0, 0.025, 0.25, 0.125], atol=1e-15)
+
+
+def test_unaligned_interface_second_order_with_breakpoints():
+    slope, c = fitted_slope(incropera_wall_with((0.050,)))
+    assert slope == pytest.approx(2.0, abs=0.1)
+    assert c.max() < 2.0e3  # E <= C h^2 con C acotada para toda posición de la interfaz
+
+
+def test_unaligned_interface_first_order_without_breakpoints():
+    slope, _ = fitted_slope(incropera_wall_with(()))
+    assert slope < 1.3  # motivo para declarar las interfaces
+
+
+def test_aligned_interface_still_exact_with_default_method():
+    sol = solve_diffusion_1d(incropera_wall_with((0.050,)), 15)  # interfaz en el nodo 10
+    np.testing.assert_allclose(sol.u, incropera_exact(sol.x), atol=1e-9)

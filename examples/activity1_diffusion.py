@@ -37,15 +37,19 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.sparse.linalg import spsolve
 
 from minipde.boundary_conditions import DirichletBC, RobinBC
 from minipde.linear_solvers import thomas
+from minipde.mesh import uniform_grid
 from minipde.models.diffusion_stationary import (
     INTERFACE_METHODS,
     StationaryDiffusionProblem,
     assemble_diffusion_1d,
+    assemble_tridiagonal,
     balance_defect,
     boundary_fluxes,
+    face_conductivity,
     integrate_source,
     solve_diffusion_1d,
 )
@@ -157,6 +161,7 @@ def anti_icing_case(
         source=q,
         left=DirichletBC(t_in),
         right=RobinBC(h=h_r, u_inf=t_inf),
+        breakpoints=(HEATER.x0, HEATER.x1),  # interfaces entre capas
     )
 
 
@@ -262,7 +267,21 @@ LATEX_HEADERS = {
         r"$q''_\mathrm{min}$ [\si{kW.m^{-2}}]",
     ],
     "redondeo": [
-        r"$N$", r"$h$", r"$E_\infty$ ($u$)", r"$p$", r"$E_\infty$ ($u+300$)", r"$p$",
+        r"$N$", r"$h$", r"\emph{midpoint} ($u$)", r"\emph{midpoint} ($u+300$)",
+        r"\emph{h.\ integral} ($u$)", r"\emph{h.\ integral} ($u+300$)",
+    ],
+    "alineacion_barrido": [
+        r"Geom.", r"Mec.", r"Descripción", r"$E_\infty$, $N{=}21$", r"$E_\infty$, $N{=}161$",
+        r"máx $E_\infty$", r"mediana $E_\infty$", r"pendiente", r"máx $\Delta\phi(L)/q''$",
+    ],
+    "alineacion_manufacturado": [
+        r"Mec.", r"Descripción", r"$E_\infty$, $N{=}21$", r"$E_\infty$, $N{=}161$",
+        r"$p$ ($81\to161$)",
+    ],
+    "alineacion_coste": [r"Mec.", r"Descripción", r"$N{=}161$ [ms]", r"$N{=}100\,001$ [ms]"],
+    "redondeo_consistencia": [
+        r"$N$", r"dispersión de $\Delta x$", r"$k/\Delta x_\mathrm{nominal}$",
+        r"$k/\Delta x_\mathrm{real}$", r"\emph{h.\ integral}",
     ],
 }
 
@@ -272,6 +291,7 @@ _LATEX_REPLACEMENTS = (
     ("−φ(0)", r"$-\phi(0)$"), ("φ(L)", r"$\phi(L)$"), ("φ", r"$\phi$"),
     ("T∞", r"$T_\infty$"), ("∞", r"$\infty$"), ("q''", r"$q''$"), ("h\\_R", r"$h_R$"),
     ("W/m²", r"\si{W.m^{-2}}"), ("°C", r"\si{\celsius}"), ("−", "$-$"),
+    ("∫", r"$\int$"), ("≥", r"$\ge$"), ("{i+1/2}", "{i+1/2}"),
 )
 
 
@@ -327,7 +347,7 @@ def manufactured_study():
             [n, h[i], e_inf[i], e_l2[i], p_inf[i], p_l2[i], res[i], bal[i]]
             for i, n in enumerate(REFINEMENT)
         ],
-        "Tabla 1. Caso manufacturado (k en punto medio, solver de Thomas)",
+        "Tabla 1. Caso manufacturado (k_{i+1/2} = dx/∫dx/k, solver de Thomas)",
     )
     save_table(
         "control_robin",
@@ -589,67 +609,85 @@ def shifted_problem(problem: StationaryDiffusionProblem, offset: float):
 
 
 def roundoff_study():
-    """Error total frente a h: truncamiento ~ C h² y redondeo ~ ε |u| / h².
+    """Error total frente a h: truncamiento ~ C h² frente a redondeo.
 
     Cada fila evalúa w (u_{i-1} - 2 u_i + u_{i+1}) con w ~ k/h: una diferencia
-    de orden u'' h² obtenida restando números de orden |u|, lo que pierde
-    unas log10(1/h²) cifras. Para llegar a ~10⁶ nodos en un tiempo razonable
-    se usa spsolve (el algoritmo de Thomas de MiniPDE es un bucle en Python).
+    de orden u'' h² obtenida restando números de orden |u|. Además, np.linspace
+    produce celdas cuya longitud real difiere de la nominal L/(N-1) en ~ε·N
+    relativo; si w usa la longitud nominal (midpoint: k/Δx), esa inconsistencia
+    de orden ε se amplifica con κ(A) ~ h⁻². harmonic_integral integra sobre la
+    celda real y es consistente con la geometría. Se comparan ambos métodos.
+    Para llegar a ~10⁶ nodos se usa spsolve (Thomas es un bucle en Python).
     """
     problem, exact = manufactured_case()
     offset = 300.0
-    variants = {0.0: problem, offset: shifted_problem(problem, offset)}
     ns = [20 * 2**k + 1 for k in range(17)]
+    series = [("midpoint", 0.0), ("midpoint", offset),
+              ("harmonic_integral", 0.0), ("harmonic_integral", offset)]
 
-    h, errors = [], {c: [] for c in variants}
+    h, errors = [], {s: [] for s in series}
     for n in ns:
-        for c, prob in variants.items():
-            sol = solve_diffusion_1d(prob, n, solver="scipy")
-            errors[c].append(max_error(sol.u, exact(sol.x) + c))
+        for method, c in series:
+            prob = shifted_problem(problem, c) if c else problem
+            sol = solve_diffusion_1d(prob, n, interface=method, solver="scipy")
+            errors[(method, c)].append(max_error(sol.u, exact(sol.x) + c))
         h.append(problem.length / (n - 1))
-
     h_arr = np.asarray(h)
-    e0, e3 = np.asarray(errors[0.0]), np.asarray(errors[offset])
-    i0, i3 = int(np.argmin(e0)), int(np.argmin(e3))
+    e = {s: np.asarray(v) for s, v in errors.items()}
+
+    def minimum(s):
+        i = int(np.argmin(e[s]))
+        return f"N = {ns[i]} (E = {e[s][i]:.1e})"
 
     save_table(
         "redondeo",
-        ["N", "h", "Error L∞ (u)", "p", "Error L∞ (u + 300)", "p"],
-        [[n, h[i], e0[i], orders(h, e0)[i], e3[i], orders(h, e3)[i]] for i, n in enumerate(ns)],
-        "Tabla 7. Truncamiento frente a redondeo (caso manufacturado, spsolve). "
-        f"Mínimo con u: N = {ns[i0]} (E = {e0[i0]:.1e}); "
-        f"con u + 300: N = {ns[i3]} (E = {e3[i3]:.1e})",
+        ["N", "h", "midpoint: E∞ (u)", "midpoint: E∞ (u+300)",
+         "harmonic_integral: E∞ (u)", "harmonic_integral: E∞ (u+300)"],
+        [[n, h[i]] + [e[s][i] for s in series] for i, n in enumerate(ns)],
+        "Tabla 7. Truncamiento frente a redondeo (caso manufacturado, spsolve). Mínimos: "
+        f"midpoint {minimum(series[0])}; harmonic_integral {minimum(series[2])}",
     )
 
-    # Estimación del Δx óptimo: C h² = ε |u| / h²  ->  h* = (ε |u| / C)^(1/4).
-    c_trunc = e0[0] / h_arr[0] ** 2
-    eps = np.finfo(float).eps
+    # Diagnóstico de la causa: mismo k en las caras, w con Δx nominal o real.
+    rows = []
+    for n in (20481, 327681, 1310721):
+        x = uniform_grid(0.0, problem.length, n)
+        dx_nominal, dx_real = problem.length / (n - 1), np.diff(x)
+        Q = integrate_source(x, problem.source)
+        k_mid = face_conductivity(x, problem.conductivity, "midpoint")
+        k_int = face_conductivity(x, problem.conductivity, "harmonic_integral")
+        row = [n, float(np.ptp(dx_real) / dx_nominal)]
+        for w in (k_mid / dx_nominal, k_mid / dx_real, k_int / dx_nominal):
+            s = assemble_tridiagonal(w, Q, problem.left, problem.right)
+            row.append(max_error(spsolve(s.to_sparse(), s.rhs), exact(x)))
+        rows.append(row)
+    save_table(
+        "redondeo_consistencia",
+        ["N", "dispersión relativa de Δx real", "midpoint, w = k/Δx nominal",
+         "midpoint, w = k/Δx real", "harmonic_integral (celda real)"],
+        rows,
+        "Tabla 8. Origen del redondeo amplificado: inconsistencia entre Δx nominal y real",
+    )
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.4))
-    ax.loglog(h_arr, e0, "o-", color=BLUE, label="u en su escala (|u| ≤ 2)")
-    ax.loglog(h_arr, e3, "s-", color=ORANGE, label="u + 300 (como en kelvin)")
-    ax.loglog(h_arr, c_trunc * h_arr**2, "--", color=INK_2, lw=1.0)
-    ax.annotate("truncamiento ∝ $h^2$", (h_arr[2], c_trunc * h_arr[2] ** 2), xytext=(8, -2),
-                textcoords="offset points", color=INK_2, fontsize=9, va="top")
-    for umax, color in ((2.0, BLUE), (302.0, ORANGE)):
-        ax.loglog(h_arr, eps * umax / h_arr**2 * h_arr[0] ** 0, ":", color=color, lw=1.0)
-    ax.text(h_arr[-1], 1.2e-10, "punteadas: redondeo ∝ ε|u|/$h^2$", color=INK_2, fontsize=9,
-            va="center", ha="left")
-    for i, color in ((i0, BLUE), (i3, ORANGE)):
-        ax.plot(h_arr[i], (e0 if color == BLUE else e3)[i], "o", ms=11, mfc="none",
-                mec=color, mew=1.4)
-    h_star = (eps * 2.0 / c_trunc) ** 0.25
-    ax.axvline(h_star, color=INK_2, lw=0.8, ls="-.")
-    ax.annotate(f"h* ≈ (ε|u|/C)^¼ ≈ {h_star:.1e}", (h_star, 1e-2), xytext=(4, 0),
-                textcoords="offset points", color=INK_2, fontsize=9)
+    c_trunc = e[series[2]][0] / h_arr[0] ** 2
+    eps = np.finfo(float).eps
+    fig, ax = plt.subplots(figsize=(6.6, 4.6))
+    styles = {series[0]: (BLUE, "o-", "midpoint, u"), series[1]: (ORANGE, "s-", "midpoint, u+300"),
+              series[2]: (AQUA, "o-", "harmonic_integral, u"),
+              series[3]: ("#f2a600", "s-", "harmonic_integral, u+300")}
+    for s, (color, fmt, label) in styles.items():
+        ax.loglog(h_arr, e[s], fmt, color=color, ms=4.5, lw=1.4, label=label)
+    ax.loglog(h_arr, c_trunc * h_arr**2, "--", color=INK_2, lw=1.0, label="truncamiento ∝ $h^2$")
+    ax.loglog(h_arr, eps * 302.0 / h_arr**2, ":", color=INK_2, lw=1.0,
+              label="ε·302/$h^2$ (cota pesimista)")
     ax.axvspan(h_arr[3], h_arr[0] * 1.15, color="#f1f1f1", lw=0, zorder=0)
     ax.text(np.sqrt(h_arr[0] * h_arr[3]), 2e-11, "mallas de\nla actividad", ha="center",
             fontsize=8, color=INK_2)
     ax.set_ylim(1e-11, 1e-1)
     ax.set_xlabel("h = Δx [–]")
     ax.set_ylabel("Error L∞ [–]")
-    ax.set_title("Truncamiento frente a redondeo (círculos: error mínimo)", loc="left", color=INK)
-    ax.legend(loc="upper left")
+    ax.set_title("Truncamiento frente a redondeo (caso manufacturado)", loc="left", color=INK)
+    ax.legend(loc="upper left", fontsize=8)
     ax.grid(True, which="minor", color=GRID, lw=0.4)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "redondeo_truncamiento.png")

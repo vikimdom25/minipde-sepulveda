@@ -247,13 +247,14 @@ duplican, porque una cara de la malla gruesa pasa a ser un nodo de la fina.
 
 ### 4.2 Conductividad en las caras $k_{i+1/2}$
 
-Se implementarán tres estrategias:
+Se implementaron cuatro estrategias:
 
 | Estrategia | Definición |
 |---|---|
 | `midpoint` | $k_{i+1/2} = k(x_{i+1/2})$ |
 | `arithmetic` | $k_{i+1/2} = \tfrac12\,(k_i + k_{i+1})$ |
 | `harmonic` | $k_{i+1/2} = \dfrac{2\,k_i\,k_{i+1}}{k_i + k_{i+1}}$ |
+| `harmonic_integral` (**por defecto**) | $k_{i+1/2} = \Delta x \Big/ \displaystyle\int_{x_i}^{x_{i+1}} \frac{dx}{k}$, con la integral partida en las interfaces declaradas (`breakpoints`) |
 
 - Con $k$ suave (caso manufacturado), las tres son $O(\Delta x^2)$.
 - Con $k$ constante a trozos e interfaces en los nodos (caso físico),
@@ -264,15 +265,27 @@ Se implementarán tres estrategias:
   celda, porque reproduce exactamente las resistencias térmicas en serie
   (Patankar, 1980, cap. 4).
 
-**Decisión:** `midpoint` por defecto, porque $k(x)$ se conoce como función.
+**Decisión inicial:** `midpoint`, porque $k(x)$ se conoce como función.
 
-**Resultado del experimento** (Tabla 3 de `results/medias_interfaz.md`):
+**Resultado del primer experimento** (Tabla 3 de `results/medias_interfaz.md`):
 
-- En el caso manufacturado, las tres estrategias dan $p = 2$.
-- En el caso físico, `midpoint` es exacta en los nodos: error de
-  $10^{-11}$ °C frente a la solución analítica por capas.
+- En el caso manufacturado, todas las estrategias dan $p = 2$.
+- En el caso físico, con interfaces en los nodos, `midpoint` es exacta:
+  error de $10^{-11}$ °C frente a la solución analítica por capas.
 - `arithmetic` y `harmonic` caen a orden 1, con errores de 2,5 y 1,2 °C en
   $N = 21$.
+
+**Decisión definitiva: `harmonic_integral` con `breakpoints`.** La
+auditoría mostró que `midpoint` pierde un orden (y el error sube a ~1 °C)
+cuando la malla no está alineada con las interfaces. Se diseñó un estudio
+específico con siete mecanismos, un barrido de $N = 11\dots401$ y dos
+geometrías ([actividad1_alineacion.md](actividad1_alineacion.md)).
+
+- El único mecanismo con orden 2 en mallas no alineadas es la media armónica
+  integral (resistencia en serie) junto con la integral de $q$ partida en
+  las interfaces. Su pendiente ajustada es 1,99–2,00.
+- Es exacto cuando las interfaces caen en nodos y de orden 2 con $k$ suave.
+- Con $q = 0$, es exacto para cualquier $k(x)$.
 
 **Ambigüedad en el nodo de interfaz.** Con medias nodales, el valor de
 $k(x_i)$ en un nodo situado sobre la interfaz depende de cómo esté escrita
@@ -280,8 +293,8 @@ $k(x)$ (por ejemplo, `x < 1.5e-3`) y del último bit de la coordenada
 generada por `linspace`. En la práctica, `linspace` produce exactamente
 $0{,}0015$ y $0{,}0017000000000000001$, así que ambos nodos toman la $k$ del
 material de la derecha. Si el redondeo hubiera caído por debajo, el
-resultado sería otro. Solo `midpoint` está bien definida con interfaces en
-los nodos.
+resultado sería otro. `midpoint` y `harmonic_integral` no evalúan $k$ en los
+nodos y no tienen esta ambigüedad.
 
 ### 4.3 Fuente como media sobre la celda
 

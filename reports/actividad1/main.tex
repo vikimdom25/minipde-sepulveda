@@ -79,9 +79,9 @@
 Se formula, discretiza, resuelve y verifica un problema unidimensional de
 difusión estacionaria con conductividad variable, condición de Dirichlet en
 $x=0$ y condición de Robin en $x=L$. La discretización es conservativa: cada
-ecuación es un balance de flujos en un volumen de control, la conductividad se
-evalúa en las caras y la frontera Robin se trata con un balance en media
-celda. El sistema tridiagonal resultante se resuelve con el algoritmo de
+ecuación es un balance de flujos en un volumen de control, la conductividad de
+cada cara es la de la resistencia térmica en serie entre nodos y la frontera
+Robin se trata con un balance en media celda. El sistema tridiagonal resultante se resuelve con el algoritmo de
 Thomas implementado en MiniPDE y se compara con \texttt{scipy.sparse}. Con una
 solución manufacturada y $N=21$ a $161$ nodos se observa orden $p=2{,}000$ en
 las normas $L^\infty$ y $L^2$, residuos del orden de $10^{-15}$ y un defecto de
@@ -231,17 +231,24 @@ $-[k_{i+1/2}(u_{i+1}-u_i)-k_{i-1/2}(u_i-u_{i-1})]/\dx^2=\bar q_i$. Todas las
 filas se escriben en \si{W.m^{-2}}, de modo que cada fila es el balance de
 energía de su volumen de control.
 
-\paragraph{Conductividad en las caras.} Se comparan tres opciones:
-$k(x_{i+1/2})$ (\emph{midpoint}), la media aritmética y la media armónica,
-$2k_ik_{i+1}/(k_i+k_{i+1})$. La armónica es la correcta cuando una
-interfaz cae \emph{dentro} de una celda, porque reproduce resistencias en
-serie \cite{patankar1980}. En el caso físico, las interfaces ($x=1{,}5$ y
-\SI{1.7}{mm}) son nodos en todas las mallas ($\dx=\SI{0.1}{mm}$ para
-$N=21$, y la malla se duplica). Por eso cada cara queda dentro de un único
-material y \emph{midpoint} es exacta. Además, con medias nodales el valor de
-$k$ en el nodo de la interfaz es ambiguo: depende del último bit de la
-coordenada que genera \texttt{linspace}. Se adopta \emph{midpoint} y la
-decisión se contrasta numéricamente en la Sección~\ref{sec:resultados}.
+\paragraph{Conductividad en las caras.} Se adopta la \textbf{media armónica
+integral}
+\begin{equation}
+  k_{i+1/2} = \frac{\dx}{\int_{x_i}^{x_{i+1}} dx/k}
+  \quad\Longleftrightarrow\quad
+  w_{i+1/2} = \Big(\int_{x_i}^{x_{i+1}} \frac{dx}{k}\Big)^{-1},
+  \label{eq:harmint}
+\end{equation}
+es decir, la conductancia de la resistencia térmica en serie entre los dos
+nodos \cite{patankar1980}. La integral se parte en las interfaces entre
+materiales, que el problema declara (\emph{breakpoints}), y se evalúa con
+Gauss--Legendre en cada tramo. Con $q=0$ en la celda el flujo es constante y
+$\phi=-(u_{i+1}-u_i)/\!\int dx/k$ es exacto. Se compararon otras tres
+opciones: $k(x_{i+1/2})$ (\emph{midpoint}), la media aritmética y la media
+armónica de los valores nodales. Con medias nodales, además, el valor de $k$
+en un nodo situado sobre una interfaz es ambiguo: depende del último bit de
+la coordenada que genera \texttt{linspace}. La elección se justifica con los
+estudios de la Sección~\ref{sec:resultados}.
 
 \paragraph{Fuente.} $Q_i$ se integra por separado en las dos mitades de cada
 volumen, $[x_{i-1/2},x_i]$ y $[x_i,x_{i+1/2}]$, con Gauss--Legendre de 4
@@ -354,8 +361,8 @@ código resuelve correctamente las ecuaciones discretas y que el error de
 discretización se comporta como predice la teoría.
 
 \begin{itemize}
-  \item \textbf{Tests automatizados} (\texttt{pytest -q}, 45 tests del
-    modelo y 62 en total). Cubren los tres tipos exigidos: \emph{ensamblaje}
+  \item \textbf{Tests automatizados} (\texttt{pytest -q}, 58 tests del
+    modelo y 100 en total). Cubren los tres tipos exigidos: \emph{ensamblaje}
     (fila a fila con $N=5$, simetría, dominancia diagonal), \emph{condición de
     contorno} (Dirichlet exacta; Robin exacta para soluciones lineal y
     cuadrática, esta última solo si se incluye $Q_M$) y \emph{caso de
@@ -401,7 +408,7 @@ celda es imprescindible.
 
 \begin{table}[htbp]
   \centering\small
-  \caption{Caso manufacturado: errores, orden observado, residuo y defecto de balance (\emph{midpoint}, Thomas).}
+  \caption{Caso manufacturado: errores, orden observado, residuo y defecto de balance (media armónica integral, Thomas).}
   \label{tab:conv}
   \tabla{convergencia_manufacturado}
 \end{table}
@@ -429,17 +436,33 @@ celda es imprescindible.
 
 \subsection{Conductividad en las interfaces}
 
-En el caso manufacturado (Tabla~\ref{tab:medias}) las tres medias son de
-orden 2. La aritmética tiene la menor constante de error. En el caso
-físico, \emph{midpoint} coincide con la solución analítica hasta
-$10^{-11}$\,\si{\celsius}, lo que confirma la predicción de exactitud
-nodal. En cambio, las medias aritmética y armónica de valores nodales caen a
-orden~1, con errores de 2,5 y \SI{1.2}{\celsius} para $N=21$, porque mezclan
-en el nodo de la interfaz la $k$ de dos materiales cuyo contraste llega a
-22 veces. La conclusión es que la mejor elección depende de dónde están las
-interfaces respecto de la malla: con interfaces en los nodos debe evaluarse
-$k$ en las caras; si la interfaz cayera dentro de una celda, la media
-armónica ponderada sería la correcta \cite{patankar1980}.
+En el caso manufacturado (Tabla~\ref{tab:medias}) las cuatro opciones son de
+orden 2. En el caso físico, con interfaces en los nodos, \emph{midpoint} y la
+armónica integral coinciden con la solución analítica hasta
+$10^{-11}$\,\si{\celsius}. Las medias nodales caen a orden~1, con errores de
+2,5 y \SI{1.2}{\celsius} para $N=21$, porque mezclan en el nodo de la
+interfaz la $k$ de dos materiales cuyo contraste llega a 22 veces.
+
+Esa exactitud de \emph{midpoint} depende, sin embargo, de que $N-1$ sea
+múltiplo de 20. Para estudiar mallas \textbf{no alineadas} se compararon
+siete mecanismos en un barrido de todos los $N$ entre 11 y 401. Se usaron la
+geometría nominal y otra con interfaces a 1,537 y \SI{1.713}{mm}, que ningún
+$N\le401$ alinea (Figura~\ref{fig:alineacion} y Tabla~\ref{tab:alineacion},
+anexo). Como el orden entre dos mallas oscila con la posición de la interfaz
+dentro de la celda, se usa la pendiente ajustada. Resultados:
+\begin{itemize}
+  \item Todos los mecanismos caen a orden 1 (pendiente 0,96--1,22, error
+    máximo de $\sim$\SI{1}{\celsius}) excepto uno: la armónica integral
+    \eqref{eq:harmint} con la integral de $q$ también partida en las
+    interfaces, que da pendiente 1,99--2,00 y error máximo de
+    \SI{0.08}{\celsius}.
+  \item Corregir solo $k$ o solo $Q$ no basta: ambas variantes se quedan en
+    orden 1.
+  \item Una comprobación independiente con la pared de \cite{bergman2011}
+    confirma pendiente 1,99 y $E/h^2$ acotado.
+\end{itemize}
+Por eso es el método por defecto. Su limitación es que las interfaces deben
+declararse: si no se declaran, el orden vuelve a ser 1.
 
 \begin{table}[htbp]
   \centering\small
@@ -464,32 +487,39 @@ ambos tardan menos de \SI{1}{ms}.
 
 Cada fila calcula $w(u_{i-1}-2u_i+u_{i+1})$ con $w\sim k/\dx$. La diferencia
 segunda vale $\sim u''\dx^2$, pero se obtiene restando números de orden
-$|u|$. Es una cancelación que pierde unas $\log_{10}(1/\dx^2)$ cifras. El
-error total se modela como
-$E\approx C\dx^2+\varepsilon|u|/\dx^2$, que tiene su mínimo en
-$\dx^*\approx(\varepsilon|u|/C)^{1/4}\approx2{,}3\cdot10^{-4}$. La
-Figura~\ref{fig:redondeo} lo confirma:
+$|u|$. Es una cancelación que, en el peor caso, da un error total
+$E\approx C\dx^2+\varepsilon|u|/\dx^2$. La Figura~\ref{fig:redondeo} compara
+dos formas de calcular $w$:
 \begin{itemize}
-  \item $p=2$ hasta $N\approx2500$;
-  \item a partir del mínimo, la pendiente es $\approx-2$;
-  \item con $N=1{,}3\cdot10^6$ el error vuelve a $10^{-5}$.
+  \item En todas las variantes, $p=2$ hasta $N\approx2500$. En las mallas de
+    la actividad el redondeo es unas seis órdenes de magnitud menor que el
+    truncamiento, así que el orden observado es fiable.
+  \item Con \emph{midpoint} y $w=k/\dx_\text{nominal}$, el error crece después
+    como $\varepsilon/\dx^2$ hasta $1{,}3\cdot10^{-5}$ con $N=1{,}3\cdot10^6$.
+    Con la armónica integral se queda en $3\cdot10^{-8}$.
 \end{itemize}
-El mínimo de $2{,}7\cdot10^{-10}$ en $N=10\,241$ es en parte una cancelación
-fortuita entre los dos errores; el nivel representativo es $\sim10^{-9}$.
-Al desplazar $u$ en $+300$, como si se trabajara en kelvin, el error de
-redondeo se multiplica hasta por 170, lo que justifica usar \si{\celsius}.
-En las mallas de la actividad el redondeo es unas seis órdenes de magnitud
-menor que el truncamiento, así que el orden observado es fiable. Las sumas
-de magnitudes dispares no son críticas. Por ejemplo, $w+h_R$ en la fila de
-Robin ($5{,}4\cdot10^5+500$) conserva 13 cifras de $h_R$.
+El diagnóstico (Tabla~\ref{tab:consistencia}, anexo) identifica la causa:
+\texttt{linspace} produce celdas cuya longitud real difiere de la nominal
+$L/(N-1)$ en $\sim\varepsilon N$ relativo ($1{,}5\cdot10^{-10}$ con
+$N=1{,}3\cdot10^6$). Una inconsistencia de orden $\varepsilon$ entre la
+geometría usada en los coeficientes y la de los nodos se amplifica con
+$\kappa(A)\sim\dx^{-2}$. Calcular $w$ con la longitud real reduce el error
+unas 240 veces, y la armónica integral lo hace de forma natural porque
+integra sobre la celda real. En ambos casos el redondeo es proporcional a
+$|u|$: desplazar $u$ en $+300$, como si se trabajara en kelvin, lo
+multiplica entre 100 y 175 veces, lo que justifica usar \si{\celsius}. Las
+sumas de magnitudes dispares no son críticas. Por ejemplo, $w+h_R$ en la fila
+de Robin ($5{,}4\cdot10^5+500$) conserva 13 cifras de $h_R$.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.7\linewidth]{redondeo_truncamiento}
   \caption{Error $L^\infty$ frente a $h$ hasta $1{,}3\cdot10^6$ nodos (caso
-    manufacturado, \texttt{spsolve}). Discontinua: truncamiento $\propto h^2$.
-    Punteadas: redondeo $\propto\varepsilon|u|/h^2$. La zona sombreada
-    corresponde a las mallas de la actividad. Tabla completa en el anexo.}
+    manufacturado, \texttt{spsolve}), con \emph{midpoint}
+    ($w=k/\dx_\text{nominal}$) y con la armónica integral, para $u$ y $u+300$.
+    Discontinua: truncamiento $\propto h^2$. Punteada: cota pesimista
+    $\varepsilon\cdot302/h^2$. La zona sombreada corresponde a las mallas de
+    la actividad. Tablas completas en el anexo.}
   \label{fig:redondeo}
 \end{figure}
 
@@ -553,22 +583,27 @@ agua que impacta, $q''_\text{min}$ es una \emph{cota inferior}.
     ($\delta_\text{bal}<3\cdot10^{-13}$).
   \item El tratamiento de la frontera Robin es la decisión crítica: sin la
     fuente de la media celda, el orden cae a 1.
-  \item La conductividad en las interfaces debe elegirse según la geometría
-    de la malla. Con interfaces en los nodos, evaluar $k$ en las caras es
-    exacto, y las medias nodales pierden un orden.
-  \item El redondeo es irrelevante en las mallas de la actividad, pero
-    domina para $N\gtrsim10^4$. Trabajar en \si{\celsius} lo reduce hasta
-    170 veces.
+  \item La conductividad en las caras como resistencia en serie, con las
+    integrales de $1/k$ y de $q$ partidas en las interfaces, es el único de
+    los siete mecanismos estudiados que mantiene orden 2 con cualquier malla.
+    Además, es exacta si las interfaces caen en nodos. Las medias nodales y
+    \emph{midpoint} caen a orden 1 con interfaces dentro de celdas.
+  \item El redondeo es irrelevante en las mallas de la actividad. Con
+    $N\gtrsim10^4$ su magnitud depende de que los coeficientes sean
+    consistentes con la geometría real de la malla: entre una variante y otra
+    cambia unas 400 veces. Trabajar en \si{\celsius} lo reduce entre 100 y
+    175 veces.
   \item En el caso anti-hielo, la potencia mínima es de unos
     \SI{9.7}{kW.m^{-2}} y está controlada por la convección exterior.
 \end{itemize}
 \textbf{Limitaciones:} el modelo es 1D, estacionario y sin cambio de fase;
 $h_R$ es uniforme; la cara interior es isoterma; las propiedades no dependen
-de la temperatura. \textbf{Mejoras:} una segunda condición Robin en la cara
-interior; una distribución $h_R(s)$ a lo largo de la cuerda; el término de
-calor del agua que impacta; un modelo transitorio para el des-hielo cíclico;
-y mallas no uniformes, que permitirían interfaces arbitrarias usando la media
-armónica ponderada.
+de la temperatura. Las interfaces entre materiales deben declararse; si no
+se declaran y caen dentro de una celda, el orden cae a 1.
+\textbf{Mejoras:} una segunda condición Robin en la cara interior; una
+distribución $h_R(s)$ a lo largo de la cuerda; el término de calor del agua
+que impacta; un modelo transitorio para el des-hielo cíclico; y mallas no
+uniformes, para refinar donde hay calefactor.
 
 % =============================================================================
 \section{Declaración de uso de inteligencia artificial}
@@ -626,6 +661,38 @@ cambios que introdujiste.}
   \centering\small
   \caption{Truncamiento frente a redondeo: error $L^\infty$ en el caso manufacturado (\texttt{spsolve}).}
   \tabla{redondeo}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Origen del redondeo amplificado: error $L^\infty$ con el mismo $k$ en las caras y $w$ calculado con la longitud de celda nominal o real.}
+  \label{tab:consistencia}
+  \tabla{redondeo_consistencia}
+\end{table}
+
+\section{Estudio de interfaces no alineadas}
+
+Detalle completo en \texttt{docs/actividad1\_alineacion.md}; se reproduce con
+\texttt{python examples/interface\_alignment\_study.py}. Mecanismos: M1
+\emph{midpoint}; M1q \emph{midpoint} con $Q$ partida; M2 y M3, medias
+aritmética y armónica nodales; M4 armónica integral sin partir; M5 armónica
+integral partida con $Q$ por Gauss; M6 armónica integral y $Q$ partidas
+(método adoptado).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{alineacion_interfaces}
+  \caption{Error $L^\infty$ nodal frente a $h$ para todos los $N$ entre 11 y 401
+    en el caso anti-hielo. A: interfaces a 1,5 y \SI{1.7}{mm}; los mínimos son
+    los $N$ alineados. B: interfaces a 1,537 y \SI{1.713}{mm}, nunca alineadas.}
+  \label{fig:alineacion}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\scriptsize
+  \caption{Barrido $N=11\dots401$ (errores en \si{\celsius}). Máximo, mediana y pendiente se calculan sobre los $N$ no alineados ($N\ge41$ para máximo y mediana).}
+  \label{tab:alineacion}
+  \resizebox{\linewidth}{!}{\tabla{alineacion_barrido}}
 \end{table}
 
 \section{Reproducción}
