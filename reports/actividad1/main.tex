@@ -15,6 +15,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{csquotes}
 \usepackage[a4paper,margin=2.3cm]{geometry}
 \usepackage{amsmath,amssymb,bm}
 \usepackage{mathtools}
@@ -28,7 +29,10 @@
 \usepackage{microtype}
 \usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=4]{biblatex}
 \addbibresource{refs.bib}
+\usepackage{tabularx}
 \usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{tt}
 
 \setlist{itemsep=1pt,topsep=3pt}
 \graphicspath{{figures/}{../../figures/}}
@@ -93,7 +97,7 @@ aplica a un sistema anti-hielo electrotérmico de tres
 capas: el esquema es exacto en los nodos frente a la solución analítica por
 capas, y la potencia mínima para mantener la superficie a \SI{0}{\celsius},
 con $h_R=\SI{500}{W.m^{-2}.K^{-1}}$, queda acotada entre 10,0 y
-\SI{15.2}{kW.m^{-2}} según el acoplamiento con la cavidad interior.
+\SI{15.1}{kW.m^{-2}} según el acoplamiento con la cavidad interior.
 
 % =============================================================================
 \section{Formulación del problema}
@@ -175,19 +179,19 @@ potencia por unidad de área $q''$ mantiene la superficie a
   \caption{Parámetros del caso anti-hielo. Todos los valores están dentro de
     los rangos publicados.}
   \label{tab:capas}
-  \begin{tabular}{llll}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X l@{}}
     \toprule
     Capa / dato & Valor & Rango en la literatura & Fuente \\
     \midrule
     GFRP, $0<x<\SI{1.5}{mm}$ & $k=0{,}35$ & 0,3--0,5 \si{W.m^{-1}.K^{-1}} & \cite{sandia_gfrp,jms_gfrp} \\
     Calefactor, \SIrange{1.5}{1.7}{mm} & $k=0{,}30$, $q=\SI{1e8}{W.m^{-3}}$ & dieléctrico de vidrio/epoxi & \cite{patent_heatermat} \\
     Escudo Ti-6Al-4V, \SIrange{1.7}{2.0}{mm} & $k=6{,}7$ & 6,6--7,5 \si{W.m^{-1}.K^{-1}} & \cite{upmet_ti64} \\
-    $q''=q\,e_\text{cal}$ & \SI{20}{kW.m^{-2}} & 6,5--30 (ensayos), $\sim$54 (diseño) & \cite{composite_le,scholz2009} \\
+    $q''=q\,e_\text{cal}$ & \SI{20}{kW.m^{-2}} & 6,5--30 (ensayos), 31 (diseño, \emph{parting strip}) & \cite{composite_le,scholz2009} \\
     $h_R$ & \SI{500}{W.m^{-2}.K^{-1}} & 270--590 (estimado), 150--200 lejos del remanso & \cite{bergman2011,icas2004} \\
     $u_\infty$ & \SI{-20}{\celsius} & envolvente de engelamiento & \cite{cfr25c} \\
     $u_0$ & $=u_\infty$ & cara adiabática en la literatura (ver texto) & \cite{bennani2023,bu2020} \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
 \end{table}
 
 El valor de $h_R$ se estimó aproximando el borde de ataque por un cilindro
@@ -355,20 +359,20 @@ de ensamblaje o un solver sin converger.
 El código está en el paquete \texttt{minipde}. Las responsabilidades están
 separadas como sigue:
 \begin{itemize}
-  \item \texttt{boundary\_conditions.py}: \texttt{DirichletBC} y \texttt{RobinBC}. Validan valores finitos y $h_R>0$.
-  \item \texttt{models/diffusion\_stationary.py}: definición del problema
-    (\texttt{StationaryDiffusionProblem}), $k_{i+1/2}$, $Q_i$, ensamblaje en
-    tres diagonales (\texttt{TridiagonalSystem}, sin formar nunca la matriz
+  \item \path{boundary_conditions.py}: \texttt{DirichletBC} y \texttt{RobinBC}. Validan valores finitos y $h_R>0$.
+  \item \path{models/diffusion_stationary.py}: definición del problema
+    (\path{StationaryDiffusionProblem}), $k_{i+1/2}$, $Q_i$, ensamblaje en
+    tres diagonales (\path{TridiagonalSystem}, sin formar nunca la matriz
     densa), resolución, flujos de frontera y defecto de balance. Se valida
     que la malla sea uniforme, cubra $[0,L]$ y tenga $N\ge3$, y que $k>0$
     en los puntos usados.
-  \item \texttt{linear\_solvers.py}: algoritmo de Thomas, $O(N)$.
-  \item \texttt{verification.py}: $E_\infty$, $E_2$ (con pesos
+  \item \path{linear_solvers.py}: algoritmo de Thomas, $O(N)$.
+  \item \path{verification.py}: $E_\infty$, $E_2$ (con pesos
     trapezoidales, de modo que aproxima la norma $L^2(0,L)$) y orden
     observado $p=\log(E_h/E_{h/2})/\log 2$.
 \end{itemize}
 Ningún parámetro físico está fijado dentro del solver: los casos se definen
-en \texttt{examples/activity1\_diffusion.py}. Ese script genera con un solo
+en \path{examples/activity1_diffusion.py}. Ese script genera con un solo
 comando todas las figuras y tablas de este informe, incluidas las tablas
 \LaTeX{} que se incluyen aquí. La resolución usa Thomas; \texttt{spsolve} de
 SciPy sirve de referencia y se usa en el estudio de redondeo para llegar a
@@ -417,31 +421,20 @@ discretización se comporta como predice la teoría.
 
 \subsection{Convergencia en el caso manufacturado}
 
-La Tabla~\ref{tab:conv} y la Figura~\ref{fig:conv} muestran que el orden
-observado es $p=2{,}000$ desde la malla más gruesa, en ambas normas. Las
-mallas están, por tanto, en el régimen asintótico. El residuo
-($\sim10^{-15}$) y $\delta_\text{bal}$ ($\le 1{,}5\cdot10^{-13}$) son del
-orden del redondeo. El primero confirma que el sistema se resuelve con
-precisión de máquina; el segundo, que el esquema es conservativo. Sin
-embargo, por la suma telescópica, $\delta_\text{bal}$ es la suma de los
-residuos de las filas $1..M$, así que no aporta información independiente.
-
-La verificación no tautológica del balance compara los flujos de frontera
-calculados con los exactos, $\phi(0)=-a$ y $\phi(L)=-2a\cos a$
-(Tabla~\ref{tab:flujos}). Ambos convergen con $p=2{,}000$. Además, sus
-errores coinciden en todas las mallas, porque
-$\phi_L-\phi_0=\sum Q_i=\int_0^L q\,dx$ se cumple de forma exacta tanto en
-el esquema como en la solución continua. Es otra manifestación de la
-conservación. El experimento de control (Tabla~\ref{tab:control}) da
-$p=0{,}999$ y errores unas 260 veces mayores, lo que confirma que el término
-$Q_M$ de la media celda es imprescindible.
-
-\begin{table}[htbp]
-  \centering\small
-  \caption{Caso manufacturado: error en los flujos de frontera, $\phi_0$ (media celda $V_0$) y $\phi_L=h_R(u_M-u_\infty)$.}
-  \label{tab:flujos}
-  \tabla{flujos_frontera}
-\end{table}
+La Tabla~\ref{tab:conv} y la Figura~\ref{fig:conv} muestran un orden
+observado $p=2{,}000$ desde la malla más gruesa y en ambas normas, de modo que
+las cuatro mallas están en el régimen asintótico. El residuo ($\sim10^{-15}$)
+confirma que el sistema se resuelve con precisión de máquina, y
+$\delta_\text{bal}\le 1{,}5\cdot10^{-13}$, que el esquema es conservativo.
+Como $\delta_\text{bal}$ es la suma telescópica de los residuos de las filas
+$1..M$, no aporta información independiente. La verificación no tautológica
+compara los flujos de frontera calculados con los exactos,
+$\phi(0)=-a$ y $\phi(L)=-2a\cos a$: ambos convergen con $p=2{,}000$ y sus
+errores coinciden en todas las mallas (Tabla~\ref{tab:flujos}, anexo), porque
+$\phi_L-\phi_0=\int_0^L q\,dx$ se cumple exactamente tanto en el esquema como
+en la solución continua. El experimento de control (Tabla~\ref{tab:control},
+anexo) da $p=0{,}999$ y errores unas 260 veces mayores: el término $Q_M$ de
+la media celda es imprescindible.
 
 \begin{table}[htbp]
   \centering\small
@@ -464,42 +457,27 @@ $Q_M$ de la media celda es imprescindible.
   \label{fig:conv}
 \end{figure}
 
-\begin{table}[htbp]
-  \centering\small
-  \caption{Experimento de control: condición de Robin sin la fuente de la media celda.}
-  \label{tab:control}
-  \tabla{control_robin}
-\end{table}
-
 \subsection{Conductividad en las interfaces}
 
 En el caso manufacturado (Tabla~\ref{tab:medias}) las cuatro opciones son de
 orden 2. En el caso físico, con interfaces en los nodos, \emph{midpoint} y la
 armónica integral coinciden con la solución analítica hasta
-$10^{-11}$\,\si{\celsius}. Las medias nodales caen a orden~1, con errores de
-2,5 y \SI{1.2}{\celsius} para $N=21$, porque mezclan en el nodo de la
-interfaz la $k$ de dos materiales cuyo contraste llega a 22 veces.
+$10^{-11}$\,\si{\celsius}, mientras que las medias nodales caen a orden~1
+(errores de 2,5 y \SI{1.2}{\celsius} con $N=21$), porque mezclan en el nodo
+de la interfaz la $k$ de dos materiales cuyo contraste llega a 22 veces.
 
-Esa exactitud de \emph{midpoint} depende, sin embargo, de que $N-1$ sea
-múltiplo de 20. Para estudiar mallas \textbf{no alineadas} se compararon
-siete mecanismos en un barrido de todos los $N$ entre 11 y 401. Se usaron la
-geometría nominal y otra con interfaces a 1,537 y \SI{1.713}{mm}, que ningún
-$N\le401$ alinea (Figura~\ref{fig:alineacion} y Tabla~\ref{tab:alineacion},
-anexo). Como el orden entre dos mallas oscila con la posición de la interfaz
-dentro de la celda, se usa la pendiente ajustada. Resultados:
-\begin{itemize}
-  \item Todos los mecanismos caen a orden 1 (pendiente 0,96--1,22, error
-    máximo de $\sim$\SI{1}{\celsius}) excepto uno: la armónica integral
-    \eqref{eq:harmint} con la integral de $q$ también partida en las
-    interfaces, que da pendiente 1,99--2,00 y error máximo de
-    \SI{0.08}{\celsius}.
-  \item Corregir solo $k$ o solo $Q$ no basta: ambas variantes se quedan en
-    orden 1.
-  \item Una comprobación independiente con la pared de \cite{bergman2011}
-    confirma pendiente 1,99 y $E/h^2$ acotado.
-\end{itemize}
-Por eso es el método por defecto. Su limitación es que las interfaces deben
-declararse: si no se declaran, el orden vuelve a ser 1.
+La exactitud de \emph{midpoint} depende de que $N-1$ sea múltiplo de 20. Para
+mallas \textbf{no alineadas} se compararon siete mecanismos en un barrido de
+todos los $N$ entre 11 y 401, con la geometría nominal y con interfaces a
+1,537 y \SI{1.713}{mm}, que ningún $N\le401$ alinea (anexo~\ref{sec:anexo_alineacion}).
+Como el orden entre dos mallas oscila con la posición de la interfaz dentro de
+la celda, se usa la pendiente ajustada. Todos los mecanismos caen a orden 1
+(pendiente 0,96--1,22, error máximo $\sim$\SI{1}{\celsius}) salvo la armónica
+integral \eqref{eq:harmint} con la integral de $q$ también partida en las
+interfaces (pendiente 1,99--2,00, error máximo \SI{0.08}{\celsius}); corregir
+solo $k$ o solo $Q$ no basta. La pared de \cite{bergman2011} confirma la
+pendiente 1,99 de forma independiente. Por eso es el método por defecto, con
+la limitación de que las interfaces deben declararse.
 
 \begin{table}[htbp]
   \centering\small
@@ -508,110 +486,64 @@ declararse: si no se declaran, el orden vuelve a ser 1.
   \tabla{medias_interfaz}
 \end{table}
 
-\subsection{Resolución lineal}
-
-La solución de Thomas y la de \texttt{spsolve} coinciden con una diferencia
-relativa $\le 4\cdot10^{-13}$ y residuos equivalentes en todos los casos
-(Tabla~\ref{tab:solvers}, anexo). $\kappa_2(A)$ crece como $\dx^{-2}$:
-de $4{,}9\cdot10^2$ a $3{,}5\cdot10^4$ en el caso manufacturado y de
-$4{,}1\cdot10^3$ a $3{,}0\cdot10^5$ en el físico, donde influye el contraste
-de $k$. Thomas es adecuado porque $A$ es tridiagonal y diagonalmente
-dominante: hace $O(N)$ operaciones y no necesita pivoteo. Con $N\le161$
-ambos tardan menos de \SI{1}{ms}.
-
-\subsection{Truncamiento frente a redondeo}
+\subsection{Resolución lineal y redondeo}
 \label{sec:redondeo}
 
-Cada fila calcula $w(u_{i-1}-2u_i+u_{i+1})$ con $w\sim k/\dx$. La diferencia
-segunda vale $\sim u''\dx^2$, pero se obtiene restando números de orden
-$|u|$. Es una cancelación que, en el peor caso, da un error total
-$E\approx C\dx^2+\varepsilon|u|/\dx^2$. La Figura~\ref{fig:redondeo} compara
-dos formas de calcular $w$:
-\begin{itemize}
-  \item En todas las variantes, $p=2$ hasta $N\approx2500$. En las mallas de
-    la actividad el redondeo es unas seis órdenes de magnitud menor que el
-    truncamiento, así que el orden observado es fiable.
-  \item Con \emph{midpoint} y $w=k/\dx_\text{nominal}$, el error crece después
-    como $\varepsilon/\dx^2$ hasta $1{,}3\cdot10^{-5}$ con $N=1{,}3\cdot10^6$.
-    Con la armónica integral se queda en $3\cdot10^{-8}$.
-\end{itemize}
-El diagnóstico (Tabla~\ref{tab:consistencia}, anexo) identifica la causa:
-\texttt{linspace} produce celdas cuya longitud real difiere de la nominal
-$L/(N-1)$ en $\sim\varepsilon N$ relativo ($1{,}5\cdot10^{-10}$ con
-$N=1{,}3\cdot10^6$). Una inconsistencia de orden $\varepsilon$ entre la
-geometría usada en los coeficientes y la de los nodos se amplifica con
-$\kappa(A)\sim\dx^{-2}$. Calcular $w$ con la longitud real reduce el error
-unas 240 veces, y la armónica integral lo hace de forma natural porque
-integra sobre la celda real. En ambos casos el redondeo es proporcional a
-$|u|$: desplazar $u$ en $+300$, como si se trabajara en kelvin, lo
-multiplica entre 100 y 175 veces, lo que justifica usar \si{\celsius}. Las
-sumas de magnitudes dispares no son críticas. Por ejemplo, $w+h_R$ en la fila
-de Robin ($5{,}4\cdot10^5+500$) conserva 13 cifras de $h_R$.
+Thomas y \texttt{spsolve} coinciden con una diferencia relativa
+$\le 4\cdot10^{-13}$ y residuos equivalentes (Tabla~\ref{tab:solvers},
+anexo). $\kappa_2(A)$ crece como $\dx^{-2}$: de $4{,}9\cdot10^2$ a
+$3{,}5\cdot10^4$ en el caso manufacturado y de $4{,}1\cdot10^3$ a
+$3{,}0\cdot10^5$ en el físico, donde influye el contraste de $k$. Thomas es
+adecuado porque $A$ es tridiagonal y diagonalmente dominante: $O(N)$
+operaciones sin pivoteo, menos de \SI{1}{ms} con $N\le161$.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.7\linewidth]{redondeo_truncamiento}
-  \caption{Error $L^\infty$ frente a $h$ hasta $1{,}3\cdot10^6$ nodos (caso
-    manufacturado, \texttt{spsolve}), con \emph{midpoint}
-    ($w=k/\dx_\text{nominal}$) y con la armónica integral, para $u$ y $u+300$.
-    Discontinua: truncamiento $\propto h^2$. Punteada: cota pesimista
-    $\varepsilon\cdot302/h^2$. La zona sombreada corresponde a las mallas de
-    la actividad. Tablas completas en el anexo.}
-  \label{fig:redondeo}
-\end{figure}
+Cada fila calcula $w(u_{i-1}-2u_i+u_{i+1})$ restando números de orden $|u|$,
+así que el error total se comporta como $E\approx C\dx^2+\varepsilon|u|/\dx^2$.
+Un estudio hasta $N=1{,}3\cdot10^6$ (Figura~\ref{fig:redondeo}, anexo)
+muestra $p=2$ hasta $N\approx2500$: en las mallas de la actividad el
+redondeo es unos seis órdenes de magnitud menor que el truncamiento y el orden
+observado es fiable. Para $N$ mayores, la magnitud del redondeo depende de
+que los coeficientes usen la longitud real de las celdas que produce
+\texttt{linspace} (que difiere de la nominal en $\sim\varepsilon N$): con
+\emph{midpoint} y $\dx$ nominal el error llega a $1{,}3\cdot10^{-5}$, y con la
+armónica integral, que integra sobre la celda real, se queda en
+$3\cdot10^{-8}$. Desplazar $u$ en $+300$, como si se trabajara en kelvin,
+multiplica el redondeo entre 100 y 175 veces, lo que justifica usar
+\si{\celsius}.
 
 \subsection{Caso físico: anti-hielo electrotérmico}
 
-La Figura~\ref{fig:fisico}a muestra el perfil. En el GFRP es lineal, en el
-calefactor parabólico y en el escudo casi plano. La temperatura máxima,
-\SI{9.9}{\celsius}, está en $x\approx\SI{1.57}{mm}$, donde $\phi=0$, es
-decir, en $x_\text{cal}+(-\phi_0)/q$. Como las dos caras están a la misma
-temperatura ($T_\infty$), el calor se reparte en proporción inversa a las
-resistencias térmicas en serie:
-\begin{itemize}
-  \item hacia fuera: $e_\text{Ti}/k_\text{Ti}+1/h_R=4{,}5\cdot10^{-5}+2\cdot10^{-3}$ \si{m^2.K.W^{-1}}, dominada por la convección;
-  \item hacia dentro: $e_\text{GFRP}/k_\text{GFRP}=4{,}3\cdot10^{-3}$ \si{m^2.K.W^{-1}}.
-\end{itemize}
-La estimación $R_\text{fuera}/(R_\text{fuera}+R_\text{dentro})\approx32\,\%$
-concuerda con el 34,0\,\% calculado (Tabla~\ref{tab:fisico}). La caída de
-temperatura en el escudo es de unos \SI{0.6}{\celsius} y en la convección de
-\SI{26.4}{\celsius}. El balance cierra hasta $5\cdot10^{-13}$ y el error
-frente a la solución analítica es $10^{-11}$\,\si{\celsius}.
+La Figura~\ref{fig:fisico}a muestra el perfil: lineal en el GFRP, parabólico
+en el calefactor y casi plano en el escudo. La temperatura máxima,
+\SI{9.9}{\celsius}, está en $x\approx\SI{1.57}{mm}$, donde $\phi=0$. Como las
+dos caras están a $T_\infty$, el calor se reparte en proporción inversa a las
+resistencias en serie: hacia fuera,
+$e_\text{Ti}/k_\text{Ti}+1/h_R=4{,}5\cdot10^{-5}+2\cdot10^{-3}$
+\si{m^2.K.W^{-1}}, dominada por la convección; hacia dentro,
+$e_\text{GFRP}/k_\text{GFRP}=4{,}3\cdot10^{-3}$ \si{m^2.K.W^{-1}}. La
+estimación $R_\text{fuera}/(R_\text{fuera}+R_\text{dentro})\approx 32$\,\%
+concuerda con el 34,0\,\% de pérdida calculado (Tabla~\ref{tab:fisico}). El
+balance cierra hasta $5\cdot10^{-13}$ y el error frente a la solución
+analítica es $10^{-11}$\,\si{\celsius}.
 
 La superficie queda a \SI{6.4}{\celsius}. Como el problema es lineal en
-$q''$, la potencia mínima para mantener la superficie a \SI{0}{\celsius} se
-obtiene de forma exacta con dos resoluciones (Figura~\ref{fig:fisico}b):
-9,7, 15,1 y \SI{26.0}{kW.m^{-2}} para $h_R=250$, 500 y
-\SI{1000}{W.m^{-2}.K^{-1}}.
+$q''$, la potencia mínima para mantenerla a \SI{0}{\celsius} se obtiene de
+forma exacta con dos resoluciones (Figura~\ref{fig:fisico}b): 9,7, 15,1 y
+\SI{26.0}{kW.m^{-2}} para $h_R=250$, 500 y \SI{1000}{W.m^{-2}.K^{-1}}.
 
-\paragraph{Sensibilidad a la condición interior.} La
-Tabla~\ref{tab:interior} compara la Dirichlet con la condición adiabática de
-la literatura y con una Robin interior, usando la solución analítica por
-capas. Resultados:
-\begin{itemize}
-  \item La cota adiabática tiene solución cerrada: todo el calor sale al aire
-    y $q''_\text{min}=h_R(0-T_\infty)=\SI{10}{kW.m^{-2}}$.
-  \item Con convección natural en la cavidad ($h_\text{int}=5$) se obtiene
-    \SI{10.1}{kW.m^{-2}}.
-  \item La Dirichlet del modelo da la cota superior, \SI{15.2}{kW.m^{-2}}.
-    Una manta dimensionada con ella funciona sea cual sea el acoplamiento
-    con la cavidad.
-\end{itemize}
-Un primer planteamiento con $u_0=\SI{5}{\celsius}$ daba \SI{9.7}{kW.m^{-2}},
-\emph{por debajo} de la cota adiabática. Eso solo es posible si la cavidad
-aporta calor, así que se descartó por incoherente.
-
-El rango obtenido, 10--\SI{15}{kW.m^{-2}}, es del orden de los
-\SI{6.5}{kW.m^{-2}} medidos en laboratorio en un borde de ataque de composite
-\cite{composite_le}. El modelo omite el calor que absorbe el agua que
-impacta, carga que aumentaría la potencia necesaria.
-
-\begin{table}[htbp]
-  \centering\small
-  \caption{Condición en la cara interior ($q''=\SI{20}{kW.m^{-2}}$, $h_R=\SI{500}{W.m^{-2}.K^{-1}}$, $T_\infty=\SI{-20}{\celsius}$; solución analítica por capas).}
-  \label{tab:interior}
-  \tabla{anti_hielo_condicion_interior}
-\end{table}
+\paragraph{Sensibilidad a la condición interior.} Con la solución analítica
+por capas (Tabla~\ref{tab:interior}, anexo), la cara adiabática de la
+literatura da la cota inferior en forma cerrada,
+$q''_\text{min}=h_R(0-T_\infty)=\SI{10}{kW.m^{-2}}$; con convección natural en
+la cavidad ($h_\text{int}=5$) se obtiene \SI{10.1}{kW.m^{-2}}, y la
+Dirichlet del modelo da la cota superior, \SI{15.1}{kW.m^{-2}}: una manta
+dimensionada con ella funciona sea cual sea el acoplamiento con la cavidad. Un
+primer planteamiento con $u_0=\SI{5}{\celsius}$ daba \SI{9.7}{kW.m^{-2}},
+\emph{por debajo} de la cota adiabática, lo que solo es posible si la cavidad
+aporta calor; se descartó por incoherente. El rango 10--\SI{15}{kW.m^{-2}} es
+del orden de los \SI{6.5}{kW.m^{-2}} medidos en un borde de ataque de
+composite \cite{composite_le}; el modelo omite el calor que absorbe el agua
+que impacta, que aumentaría la potencia necesaria.
 
 \begin{figure}[htbp]
   \centering
@@ -639,26 +571,21 @@ impacta, carga que aumentaría la potencia necesaria.
 
 \begin{itemize}
   \item La discretización conservativa con flujos en las caras y la frontera
-    Robin en media celda converge con orden 2, verificado con solución
-    manufacturada en cuatro mallas.
-  \item El esquema conserva la energía hasta el redondeo
-    ($\delta_\text{bal}<3\cdot10^{-13}$).
+    Robin en media celda converge con orden 2 en cuatro mallas y conserva la
+    energía hasta el redondeo ($\delta_\text{bal}<3\cdot10^{-13}$).
   \item El tratamiento de la frontera Robin es la decisión crítica: sin la
     fuente de la media celda, el orden cae a 1.
   \item La conductividad en las caras como resistencia en serie, con las
     integrales de $1/k$ y de $q$ partidas en las interfaces, es el único de
-    los siete mecanismos estudiados que mantiene orden 2 con cualquier malla.
-    Además, es exacta si las interfaces caen en nodos. Las medias nodales y
-    \emph{midpoint} caen a orden 1 con interfaces dentro de celdas.
-  \item El redondeo es irrelevante en las mallas de la actividad. Con
-    $N\gtrsim10^4$ su magnitud depende de que los coeficientes sean
-    consistentes con la geometría real de la malla: entre una variante y otra
-    cambia unas 400 veces. Trabajar en \si{\celsius} lo reduce entre 100 y
-    175 veces.
+    los siete mecanismos estudiados que mantiene orden 2 con cualquier malla,
+    y es exacta si las interfaces caen en nodos.
+  \item El redondeo es irrelevante en las mallas de la actividad; con
+    $N\gtrsim10^4$ depende de la coherencia entre coeficientes y geometría
+    real de la malla, y trabajar en \si{\celsius} lo reduce entre 100 y 175
+    veces.
   \item En el caso anti-hielo, la potencia mínima está entre 10,0 y
-    \SI{15.2}{kW.m^{-2}}. La cota inferior corresponde a la cara interior
-    adiabática de la literatura y la superior a la Dirichlet del modelo. La
-    convección exterior la controla.
+    \SI{15.1}{kW.m^{-2}} (cara interior adiabática y Dirichlet,
+    respectivamente), controlada por la convección exterior.
 \end{itemize}
 \textbf{Limitaciones:} el modelo es 1D, estacionario y sin cambio de fase;
 $h_R$ es uniforme; la cara interior es isoterma; las propiedades no dependen
@@ -673,17 +600,17 @@ uniformes, para refinar donde hay calefactor.
 \section{Declaración de uso de inteligencia artificial}
 
 \textbf{Herramienta:} Claude (Anthropic), modelo Claude Opus, a través de
-Claude Code en VS Code.
+Claude Code en VS Code y de claude.ai.
 \textbf{Tareas:} revisión del repositorio frente al enunciado; propuesta del
 caso físico y búsqueda de referencias; redacción de la formulación y la
 discretización; diseño de los tests; implementación del modelo, del script
 reproducible y de este borrador de informe; auditoría numérica (redondeo,
 cancelación) y limpieza del código.
-\textbf{Partes afectadas:} \texttt{docs/}, \texttt{src/minipde/}
+\textbf{Partes afectadas:} \path{docs/}, \path{src/minipde/}
 (condiciones de contorno, modelo, \texttt{l2\_error}),
-\texttt{tests/test\_diffusion\_stationary.py},
-\texttt{examples/activity1\_diffusion.py} y este informe. El detalle por
-fecha está en \texttt{docs/declaracion\_ia.md}.
+\path{tests/test_diffusion_stationary.py},
+\path{examples/activity1_diffusion.py} y este informe. El detalle por
+fecha está en \path{docs/declaracion_ia.md}.
 \textbf{Comprobaciones realizadas:}
 \begin{itemize}
   \item Cada predicción teórica se contrastó numéricamente (orden 2, orden 1
@@ -695,11 +622,13 @@ fecha está en \texttt{docs/declaracion\_ia.md}.
   \item Las referencias se verificaron por búsqueda.
 \end{itemize}
 Durante el proceso se detectaron y corrigieron una referencia de validación
-circular, un escalado que empeoraba $\kappa(A)$ y una atribución
-bibliográfica errónea.
+circular, un escalado que empeoraba $\kappa(A)$, varias referencias con
+título o autores erróneos, un valor de potencia de diseño atribuido a un
+sistema que no era electrotérmico y un redondeo incorrecto de la potencia
+mínima (15,2 en lugar de \SI{15.1}{kW.m^{-2}}).
 \textbf{Cambios tras la revisión personal:} \pendiente{describir las
-comprobaciones propias (derivada de $q$, lectura del código, fuentes) y los
-cambios que introdujiste.}
+comprobaciones propias (lectura del código y de la discretización, revisión
+del texto) y los cambios que introdujiste.}
 
 % =============================================================================
 \printbibliography[heading=bibintoc,title={Referencias}]
@@ -709,10 +638,44 @@ cambios que introdujiste.}
 \section{Tablas complementarias}
 
 \begin{table}[htbp]
+  \centering\small
+  \caption{Caso manufacturado: error en los flujos de frontera, $\phi_0$ (media celda $V_0$) y $\phi_L=h_R(u_M-u_\infty)$.}
+  \label{tab:flujos}
+  \tabla{flujos_frontera}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Experimento de control: condición de Robin sin la fuente de la media celda.}
+  \label{tab:control}
+  \tabla{control_robin}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Condición en la cara interior ($q''=\SI{20}{kW.m^{-2}}$, $h_R=\SI{500}{W.m^{-2}.K^{-1}}$, $T_\infty=\SI{-20}{\celsius}$; solución analítica por capas).}
+  \label{tab:interior}
+  \tabla{anti_hielo_condicion_interior}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{redondeo_truncamiento}
+  \caption{Error $L^\infty$ frente a $h$ hasta $1{,}3\cdot10^6$ nodos (caso
+    manufacturado, \texttt{spsolve}), con \emph{midpoint}
+    ($w=k/\dx_\text{nominal}$) y con la armónica integral, para $u$ y $u+300$.
+    Discontinua: truncamiento $\propto h^2$. Punteada: cota pesimista
+    $\varepsilon\cdot302/h^2$. La zona sombreada corresponde a las mallas de
+    la actividad.}
+  \label{fig:redondeo}
+\end{figure}
+
+
+\begin{table}[htbp]
   \centering\footnotesize
   \caption{Thomas (MiniPDE) frente a \texttt{scipy.sparse.linalg.spsolve}. Los tiempos incluyen ensamblaje y resolución y varían entre ejecuciones.}
   \label{tab:solvers}
-  \tabla{solvers}
+  \resizebox{\linewidth}{!}{\tabla{solvers}}
 \end{table}
 
 \begin{table}[htbp]
@@ -735,9 +698,10 @@ cambios que introdujiste.}
 \end{table}
 
 \section{Estudio de interfaces no alineadas}
+\label{sec:anexo_alineacion}
 
-Detalle completo en \texttt{docs/actividad1\_alineacion.md}; se reproduce con
-\texttt{python examples/interface\_alignment\_study.py}. Mecanismos: M1
+Detalle completo en \path{docs/actividad1_alineacion.md}; se reproduce con
+\texttt{python} \path{examples/interface_alignment_study.py}. Mecanismos: M1
 \emph{midpoint}; M1q \emph{midpoint} con $Q$ partida; M2 y M3, medias
 aritmética y armónica nodales; M4 armónica integral sin partir; M5 armónica
 integral partida con $Q$ por Gauss; M6 armónica integral y $Q$ partidas

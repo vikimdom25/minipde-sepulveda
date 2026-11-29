@@ -133,7 +133,7 @@ encima de 0 °C? ¿Qué fracción de esa potencia se pierde hacia el interior?
 | $k$ de la capa calefactora | 0,30 | Como el GFRP: las capas dieléctricas de las mantas calefactoras son de prepreg de vidrio y epoxi o de termoplástico | Estructura de la manta: [13]. Se toma el extremo inferior del rango del vidrio/epoxi porque la capa es rica en resina |
 | $k$ del Ti-6Al-4V | 6,7 | 6,6–7,5 W/(m·K) a temperatura ambiente | 6,6 W/(m·K) a 20 °C (ficha técnica UNS R56400 / AMS 4930) [14] |
 | $h_R$ (punto de remanso) | 500 | 270–590 W/(m²·K) según la estimación de abajo; 150–200 W/(m²·K) lejos del remanso [15] | Correlación del cilindro en flujo cruzado [5, cap. 7] |
-| $q''$ | 20 kW/m² | 6,5–30 kW/m² en ensayos de laboratorio de un borde de ataque de composite en *running wet* [17]; ~54 kW/m² en una estimación de diseño y 4,7–8,7 kW/m² en des-hielo cíclico [16] | [16], [17] |
+| $q''$ | 20 kW/m² | 6,5–30 kW/m² en ensayos de laboratorio de un borde de ataque de composite en *running wet* [17]; 31 kW/m² como valor de diseño de *parting strips* electrotérmicos y 4,7–8,7 kW/m² como media de un sistema de des-hielo cíclico [16] | [16], [17] |
 
 **Estimación de $h_R$.** El borde de ataque se aproxima por un cilindro de
 diámetro $D = 2\,r_\text{LE}$, como hacen los códigos de engelamiento, y se
@@ -205,7 +205,7 @@ analítica por capas con $q'' = 20$ kW/m² y $h_R = 500$ W/(m²·K)):
   puede hacerlo. Era una condición no conservadora y físicamente
   incoherente.
 - **Interpretación de ingeniería.** La potencia mínima está entre 10,0
-  (adiabática) y 15,2 kW/m² (Dirichlet). Con convección natural realista en
+  (adiabática) y 15,1 kW/m² (Dirichlet). Con convección natural realista en
   la cavidad, unos 10,1 kW/m². La Dirichlet del modelo da la **cota
   superior conservadora**: una manta calefactora dimensionada con ella
   funciona sea cual sea el acoplamiento con la cavidad.
@@ -408,13 +408,14 @@ conserva el orden global 2. La derivación completa irá en
 
 1. R. W. Gent, N. P. Dart, J. T. Cansdale, "Aircraft icing", *Phil. Trans. R.
    Soc. A*, 358(1776), 2873–2911, 2000. doi:10.1098/rsta.2000.0689
-2. S. K. Thomas, R. P. Cassoni, C. D. MacArthur, "Aircraft anti-icing and
-   deicing techniques and modeling", *Journal of Aircraft*, 33(5), 841–854,
-   1996. (Versión de congreso: AIAA Paper 96-0390, doi:10.2514/6.1996-390.)
-3. L. Bennani, P. Villedieu, M. Salaün, modelo de sistemas electrotérmicos de
-   protección contra hielo en estructuras multicapa, ONERA/Airbus, AIAA, 2013.
-   <https://hal.archives-ouvertes.fr/hal-01853226> *(completar el título
-   exacto a partir del PDF)*
+2. S. K. Thomas, R. P. Cassoni, "Aircraft anti-icing and de-icing techniques
+   and modeling", *Journal of Aircraft*, 33(5), 841–854, 1996. (Versión de
+   congreso, con C. D. MacArthur como coautor: AIAA Paper 96-0390,
+   doi:10.2514/6.1996-390.)
+3. L. Bennani, P. Villedieu, M. Salaün, "Two Dimensional Model of an
+   Electro-Thermal Ice Protection System", *5th AIAA Atmospheric and Space
+   Environments Conference*, San Diego, AIAA 2013-2936, 2013.
+   doi:10.2514/6.2013-2936. <https://hal.archives-ouvertes.fr/hal-01853226>
 4. 14 CFR Part 25, Appendix C — *Icing conditions*.
 5. T. L. Bergman, A. S. Lavine, F. P. Incropera, D. P. DeWitt, *Fundamentals of
    Heat and Mass Transfer*, 7.ª ed., Wiley, 2011.
@@ -427,27 +428,30 @@ conserva el orden global 2. La derivación completa irá en
    Solutions*, Sandia Report SAND2000-1444, 2000.
 10. W. L. Oberkampf, C. J. Roy, *Verification and Validation in Scientific
     Computing*, Cambridge University Press, 2010.
-11. Sandia National Laboratories, medida de conductividad térmica de un
-    compuesto epoxi con fibra de vidrio (OSTI 1328167).
-    <https://www.osti.gov/servlets/purl/1328167> *(completar autores y
-    título)*
-12. *Journal of Materials Science*, doi:10.1007/s10853-015-9665-x
-    (conductividad a través del espesor de compuestos de fibra de vidrio).
-    *(completar autores y título)*
-13. Patente US 8 807 483 B2, *Electrothermal heater mat* (estructura de capas
-    dieléctricas y elemento calefactor).
+11. H. Deng, J. Ramos, P. Yang, "Thermal Properties of a Glass Fiber Filled
+    Epoxy (Sumitomo E264H)", póster, Sandia National Laboratories,
+    SAND2015-8409C, 2015 (OSTI 1328167).
+    <https://www.osti.gov/biblio/1328167>
+12. Y. Takizawa, D. D. L. Chung, "Through-thickness thermal conduction in
+    glass fiber polymer–matrix composites and its enhancement by composite
+    modification", *Journal of Materials Science*, 51(7), 3463–3480, 2016.
+    doi:10.1007/s10853-015-9665-x
+13. S. M. Lewis et al. (GKN Aerospace Services Ltd), *Electrothermal heater
+    mat*, patente US 8 807 483 B2, 2014 (estructura de capas dieléctricas y
+    elemento calefactor).
 14. Ficha técnica Ti-6Al-4V ELI (AMS 4930/6932), Ulbrich/UPMET:
     $k = 6{,}6$ W/(m·K) a 20 °C.
     <https://www.upmet.com/sites/default/files/products/datasheet/ti-6al-4v-eli-datasheet.pdf>
-15. Simulación numérica del engelamiento y la protección térmica de perfiles,
-    ICAS 2004, paper 393. <https://icas.org/icas_archive/ICAS2004/PAPERS/393.PDF>
-    *(completar autores)*
-16. D. Scholz et al., *Estimation of Electrical Power Required for Deicing
-    Systems*, nota técnica, HAW Hamburg, 2009.
+15. J. E. Dillingh, H. W. M. Hoeijmakers, "Numerical Simulation of Airfoil
+    Ice Accretion and Thermal Anti-Icing Systems", *24th ICAS Congress*,
+    Yokohama, ICAS 2004-7.5.2, 2004.
+    <https://icas.org/icas_archive/ICAS2004/PAPERS/393.PDF>
+16. P. Krammer, D. Scholz, *Estimation of Electrical Power Required for
+    Deicing Systems*, Technical Note Aero_TN_Deicing, HAW Hamburg, 2009.
     <https://www.fzt.haw-hamburg.de/pers/Scholz/Aero/Aero_TN_Deicing_09-07-14.pdf>
-    *(comprobar autoría)*
-17. *Electrically Heated Composite Leading Edges for Aircraft Anti-Icing
-    Applications* (ResearchGate 291300844). *(completar autores y revista)*
+17. F. De Rosa, A. Esposito, "Electrically Heated Composite Leading Edges for
+    Aircraft Anti-Icing Applications", *Fluid Dynamics & Materials
+    Processing*, 8(1), 107–128, 2012. doi:10.3970/fdmp.2011.008.107
 19. L. Bennani, P. Trontin, E. Radenac, "Numerical Simulation of an
     Electrothermal Ice Protection System in Anti-Icing and Deicing Mode",
     *Aerospace*, 10(1), 75, 2023. <https://www.mdpi.com/2226-4310/10/1/75>
@@ -463,10 +467,10 @@ conserva el orden global 2. La derivación completa irá en
 - [x] Contrastar $k$, $h_R$ y $q''$ con la literatura (ver "Justificación de
       los parámetros"). Todos los valores están dentro de los rangos
       publicados.
-- [ ] Completar los datos bibliográficos de las referencias 11, 12, 15, 16
-      y 17 a partir de los PDF.
-- [ ] Verificar de forma independiente la $q(x)$ del caso manufacturado.
-- [ ] Completar la referencia 3.
+- [x] Completar los datos bibliográficos de las referencias 3, 11, 12, 13,
+      15, 16 y 17 (verificados por búsqueda el 2026-11-29).
+- [x] Verificar de forma independiente la $q(x)$ del caso manufacturado
+      (SymPy y test con diferencias de 6.º orden).
 - [x] Derivar la discretización completa: nodo interior, nodo Dirichlet,
       nodo Robin, error de truncamiento y estructura tridiagonal
       (ver `actividad1_discretizacion.md`).

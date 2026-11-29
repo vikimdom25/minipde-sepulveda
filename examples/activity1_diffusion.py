@@ -330,7 +330,7 @@ _LATEX_REPLACEMENTS = (
     ("T∞", r"$T_\infty$"), ("∞", r"$\infty$"), ("q''", r"$q''$"), ("h\\_R", r"$h_R$"),
     ("W/m²", r"\si{W.m^{-2}}"), ("°C", r"\si{\celsius}"), ("−", "$-$"),
     ("∫", r"$\int$"), ("≥", r"$\ge$"), ("T₀", r"$T_0$"), ("T\\_cav", r"$T_\mathrm{cav}$"),
-    ("h\\_int", r"$h_\mathrm{int}$"), ("W/(m²K)", r"\si{W.m^{-2}.K^{-1}}"),
+    ("h\\_int", r"$h_\mathrm{int}$"), ("T\\_sup", r"$T_\mathrm{sup}$"), ("W/(m²K)", r"\si{W.m^{-2}.K^{-1}}"),
 )
 
 
