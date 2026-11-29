@@ -16,6 +16,9 @@ Experimentos:
   3. Comparación de las medias de k en las interfaces (manufacturado y físico).
   4. Comparación del solver propio (Thomas) con SciPy (spsolve).
   5. Caso físico: anti-hielo electrotérmico; perfil, flujos y potencia mínima.
+  6. Truncamiento frente a redondeo: refinamiento extremo (hasta ~1,3·10⁶
+     nodos) del caso manufacturado, con u en su escala natural y desplazada
+     +300 (como si se trabajara en kelvin).
 
 Formulación y discretización: docs/actividad1_formulacion.md y
 docs/actividad1_discretizacion.md.
@@ -46,7 +49,7 @@ from minipde.models.diffusion_stationary import (  # noqa: E402
     integrate_source,
     solve_diffusion_1d,
 )
-from minipde.verification import l2_error, max_error  # noqa: E402
+from minipde.verification import l2_error, max_error, observed_order  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG_DIR = ROOT / "figures"
@@ -217,9 +220,8 @@ def save_table(name: str, header: list[str], rows: list[list], title: str) -> No
 
 
 def orders(h, e) -> list:
-    """Orden observado entre mallas consecutivas; '—' en la primera."""
-    p = np.log(np.asarray(e[:-1]) / np.asarray(e[1:])) / np.log(np.asarray(h[:-1]) / np.asarray(h[1:]))
-    return ["—"] + [float(v) for v in p]
+    """Orden observado entre mallas consecutivas, para tablas ('—' en la primera)."""
+    return ["—"] + [float(v) for v in observed_order(h, e)]
 
 
 def relative_residual(sol) -> float:
@@ -503,6 +505,95 @@ def physical_study():
 
 
 # ---------------------------------------------------------------------------
+# 6. Truncamiento frente a redondeo
+# ---------------------------------------------------------------------------
+
+
+def shifted_problem(problem: StationaryDiffusionProblem, offset: float):
+    """Mismo problema con u desplazada una constante (u -> u + offset).
+
+    La ecuación y el flujo no cambian; solo los datos de temperatura. La
+    solución exacta es la original + offset, así que el error de
+    truncamiento es idéntico y cualquier diferencia se debe al redondeo.
+    """
+    return StationaryDiffusionProblem(
+        length=problem.length,
+        conductivity=problem.conductivity,
+        source=problem.source,
+        left=DirichletBC(problem.left.value + offset),
+        right=RobinBC(h=problem.right.h, u_inf=problem.right.u_inf + offset),
+    )
+
+
+def roundoff_study():
+    """Error total frente a h: truncamiento ~ C h² y redondeo ~ ε |u| / h².
+
+    Cada fila evalúa w (u_{i-1} - 2 u_i + u_{i+1}) con w ~ k/h: una diferencia
+    de orden u'' h² obtenida restando números de orden |u|, lo que pierde
+    unas log10(1/h²) cifras. Para llegar a ~10⁶ nodos en un tiempo razonable
+    se usa spsolve (el algoritmo de Thomas de MiniPDE es un bucle en Python).
+    """
+    problem, exact = manufactured_case()
+    offset = 300.0
+    variants = {0.0: problem, offset: shifted_problem(problem, offset)}
+    ns = [20 * 2**k + 1 for k in range(0, 17)]
+
+    h, errors = [], {c: [] for c in variants}
+    for n in ns:
+        for c, prob in variants.items():
+            sol = solve_diffusion_1d(prob, n, solver="scipy")
+            errors[c].append(max_error(sol.u, exact(sol.x) + c))
+        h.append(problem.length / (n - 1))
+
+    h_arr = np.asarray(h)
+    e0, e3 = np.asarray(errors[0.0]), np.asarray(errors[offset])
+    i0, i3 = int(np.argmin(e0)), int(np.argmin(e3))
+
+    save_table(
+        "redondeo",
+        ["N", "h", "Error L∞ (u)", "p", "Error L∞ (u + 300)", "p"],
+        [[n, h[i], e0[i], orders(h, e0)[i], e3[i], orders(h, e3)[i]] for i, n in enumerate(ns)],
+        "Tabla 7. Truncamiento frente a redondeo (caso manufacturado, spsolve). "
+        f"Mínimo con u: N = {ns[i0]} (E = {e0[i0]:.1e}); "
+        f"con u + 300: N = {ns[i3]} (E = {e3[i3]:.1e})",
+    )
+
+    # Estimación del Δx óptimo: C h² = ε |u| / h²  ->  h* = (ε |u| / C)^(1/4).
+    c_trunc = e0[0] / h_arr[0] ** 2
+    eps = np.finfo(float).eps
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    ax.loglog(h_arr, e0, "o-", color=BLUE, label="u en su escala (|u| ≤ 2)")
+    ax.loglog(h_arr, e3, "s-", color=ORANGE, label="u + 300 (como en kelvin)")
+    ax.loglog(h_arr, c_trunc * h_arr**2, "--", color=INK_2, lw=1.0)
+    ax.annotate("truncamiento ∝ $h^2$", (h_arr[2], c_trunc * h_arr[2] ** 2), xytext=(8, -2),
+                textcoords="offset points", color=INK_2, fontsize=9, va="top")
+    for umax, color in ((2.0, BLUE), (302.0, ORANGE)):
+        ax.loglog(h_arr, eps * umax / h_arr**2 * h_arr[0] ** 0, ":", color=color, lw=1.0)
+    ax.text(h_arr[-1], 1.2e-10, "punteadas: redondeo ∝ ε|u|/$h^2$", color=INK_2, fontsize=9,
+            va="center", ha="left")
+    for i, color in ((i0, BLUE), (i3, ORANGE)):
+        ax.plot(h_arr[i], (e0 if color == BLUE else e3)[i], "o", ms=11, mfc="none",
+                mec=color, mew=1.4)
+    h_star = (eps * 2.0 / c_trunc) ** 0.25
+    ax.axvline(h_star, color=INK_2, lw=0.8, ls="-.")
+    ax.annotate(f"h* ≈ (ε|u|/C)^¼ ≈ {h_star:.1e}", (h_star, 1e-2), xytext=(4, 0),
+                textcoords="offset points", color=INK_2, fontsize=9)
+    ax.axvspan(h_arr[3], h_arr[0] * 1.15, color="#f1f1f1", lw=0, zorder=0)
+    ax.text(np.sqrt(h_arr[0] * h_arr[3]), 2e-11, "mallas de\nla actividad", ha="center",
+            fontsize=8, color=INK_2)
+    ax.set_ylim(1e-11, 1e-1)
+    ax.set_xlabel("h = Δx [–]")
+    ax.set_ylabel("Error L∞ [–]")
+    ax.set_title("Truncamiento frente a redondeo (círculos: error mínimo)", loc="left", color=INK)
+    ax.legend(loc="upper left")
+    ax.grid(True, which="minor", color=GRID, lw=0.4)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "redondeo_truncamiento.png")
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
 
 
 def main() -> None:
@@ -515,6 +606,7 @@ def main() -> None:
     interface_study()
     solver_study()
     physical_study()
+    roundoff_study()
     print(f"Figuras guardadas en {FIG_DIR.relative_to(ROOT)}/ y tablas en "
           f"{RES_DIR.relative_to(ROOT)}/")
 

@@ -34,9 +34,9 @@ dist/
 Thumbs.db
 
 # Resultados generados
+# (figures/ y results/ se versionan: son las salidas del informe y se
+#  regeneran con python examples/activity1_diffusion.py)
 output/
-results/
-figures/
 
 # Archivos temporales
 *.tmp

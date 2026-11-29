@@ -20,6 +20,7 @@ Claude (Anthropic), modelo Claude Opus, usado a través de Claude Code en VS Cod
 | 2026-11-29 | Implementación del modelo | `src/minipde/boundary_conditions.py`, `src/minipde/models/diffusion_stationary.py`, `l2_error` en `src/minipde/verification.py` | `pytest -q`: 62/62. **[completar: lectura y revisión personal del código]** |
 
 | 2026-11-29 | Script reproducible de figuras y tablas, solución analítica por capas del caso físico, y sección del README | `examples/activity1_diffusion.py`, `README.md` | Se comparó con las predicciones de la discretización (p = 2,000; control p ≈ 1; balance de 10⁻¹³). La referencia del caso físico se cambió de una solución numérica (comparación circular) a la analítica por capas, con un error de 10⁻¹¹ °C. Las figuras se revisaron visualmente y se corrigieron solapamientos. **[completar]** |
+| 2026-11-29 | Reorganización de scripts sueltos en `examples/`; auditoría numérica (truncamiento, redondeo, cancelación, sumas de magnitudes dispares); estudio de redondeo | `examples/lab_*.py`, `examples/compare_poisson_solvers.py`, `examples/activity1_diffusion.py`, `.gitignore` | Se ejecutaron los scripts movidos. El crecimiento del redondeo medido (unas 217 veces) se comparó con la teoría ε\|u\|/h² (256). El h óptimo predicho, ≈ 2·10⁻⁴, coincide con el mínimo medido. **[completar]** |
 
 ## Cambios introducidos tras la revisión personal
 
