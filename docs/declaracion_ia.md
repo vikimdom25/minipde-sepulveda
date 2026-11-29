@@ -1,0 +1,24 @@
+# Declaración de uso de IA · Actividad 1
+
+> Borrador vivo: se actualiza a medida que avanza el trabajo y se resume en
+> la sección "Declaración de uso de IA" del informe. Las partes marcadas con
+> **[completar]** son revisiones personales del estudiante.
+
+## Herramienta
+
+Claude (Anthropic), modelo Claude Opus, usado a través de Claude Code en VS Code.
+
+## Tareas, partes afectadas y validación
+
+| Fecha | Tarea | Partes afectadas | Validación realizada |
+|---|---|---|---|
+| 2026-11-28 | Revisión del estado del repositorio frente a los requisitos del enunciado | — (diagnóstico) | **[completar]** |
+| 2026-11-28 | Propuesta del caso físico (anti-hielo electrotérmico) y búsqueda de referencias | `docs/actividad1_formulacion.md` | Datos bibliográficos comprobados mediante búsqueda web. Parámetros físicos pendientes de contrastar con la bibliografía. **[completar]** |
+| 2026-11-28 | Redacción de la formulación y deducción de q(x) manufacturada | `docs/actividad1_formulacion.md` | **[completar: comprobación independiente de la derivada]** |
+| 2026-11-28 | Derivación de la discretización, error de truncamiento y balance | `docs/actividad1_discretizacion.md` | Las predicciones se comprobaron numéricamente: p = 2,000 con media celda, p = 1 con diferencia hacia atrás, defecto de balance de 2,8·10⁻¹³ y exactitud nodal del caso físico. La comprobación reveló que la fila de Dirichlet sin escalar empeoraba κ(A) en un factor de 60 a 170, y se corrigió. **[completar: revisión personal de §5]** |
+| 2026-11-29 | Diseño de los tests (45) y del caso de libro (pared compuesta de Incropera) | `tests/test_diffusion_stationary.py` | Se ejecutaron contra una implementación de referencia (45/45) y contra dos implementaciones con errores introducidos a propósito: Robin sin Q_M (fallan 7) y media aritmética (fallan 4). La solución del caso de libro (140/115/105 °C) se recalculó a mano. |
+| 2026-11-29 | Implementación del modelo | `src/minipde/boundary_conditions.py`, `src/minipde/models/diffusion_stationary.py`, `l2_error` en `src/minipde/verification.py` | `pytest -q`: 62/62. **[completar: lectura y revisión personal del código]** |
+
+## Cambios introducidos tras la revisión personal
+
+- **[completar]**
