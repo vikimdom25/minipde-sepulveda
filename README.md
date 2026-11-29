@@ -104,3 +104,21 @@ Poisson 1D con Dirichlet y solución manufacturada. Ejecute `python examples/poi
 
 ### v0.4
 Interfaz común `solve_linear_system`
+
+
+### v0.4.1 - Ecuaciones y sistemas no lineales
+
+Se añaden:
+- `newton_scalar`: Newton escalar con amortiguación;
+- `newton_system`: Newton vectorial con Jacobiano analítico o numérico y búsqueda de Armijo;
+- un sistema no lineal 2x2;
+- el problema `-u'' + lambda u^3 = f` con solución manufacturada;
+- pruebas automáticas y monitorización de residuo, incremento y amortiguación.
+
+Ejecute:
+```powershell
+python examples/nonlinear_scalar_demo.py
+python examples/nonlinear_system_demo.py
+python examples/nonlinear_poisson_1d.py
+python -m pytest -q
+```
