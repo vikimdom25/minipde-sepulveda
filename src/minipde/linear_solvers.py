@@ -19,14 +19,55 @@ def _relres(A,x,b):
     r=b-A@x; d=np.linalg.norm(b)
     return float(np.linalg.norm(r)/(d if d else 1.0))
 
-def thomas(lower,diag,upper,b):
-    a=np.array(lower,float,copy=True); d=np.array(diag,float,copy=True)
-    c=np.array(upper,float,copy=True); q=np.array(b,float,copy=True)
-    n=d.size
-    for i in range(1,n):
-        m=a[i-1]/d[i-1]; d[i]-=m*c[i-1]; q[i]-=m*q[i-1]
-    x=np.empty(n); x[-1]=q[-1]/d[-1]
-    for i in range(n-2,-1,-1): x[i]=(q[i]-c[i]*x[i+1])/d[i]
+def thomas(lower, diag, upper, b):
+    """Resuelve un sistema tridiagonal A x = b con el algoritmo de Thomas.
+
+    Parámetros
+    ----------
+    lower : (n-1,)  subdiagonal,      lower[i-1] = A[i, i-1]
+    diag  : (n,)    diagonal,         diag[i]    = A[i, i]
+    upper : (n-1,)  superdiagonal,    upper[i]   = A[i, i+1]
+    b     : (n,)    lado derecho
+
+    Coste O(n). Es eliminación gaussiana sin pivoteo: estable si A es
+    diagonalmente dominante o simétrica definida positiva (caso de las
+    discretizaciones de difusión de MiniPDE). Lanza ValueError si los tamaños
+    no son coherentes o hay valores no finitos, y LinAlgError si aparece un
+    pivote nulo o no finito (A singular o método inadecuado sin pivoteo).
+    """
+    a = np.array(lower, dtype=float, copy=True)
+    d = np.array(diag, dtype=float, copy=True)
+    c = np.array(upper, dtype=float, copy=True)
+    q = np.array(b, dtype=float, copy=True)
+
+    if d.ndim != 1 or d.size < 1:
+        raise ValueError("diag must be a non-empty 1D array")
+    n = d.size
+    if a.shape != (n - 1,) or c.shape != (n - 1,) or q.shape != (n,):
+        raise ValueError(
+            f"inconsistent sizes: lower {a.shape}, diag {d.shape}, upper {c.shape}, b {q.shape}; "
+            f"expected ({n - 1},), ({n},), ({n - 1},), ({n},)"
+        )
+    if not all(np.all(np.isfinite(v)) for v in (a, d, c, q)):
+        raise ValueError("tridiagonal system contains non-finite values")
+
+    def check_pivot(i):
+        if d[i] == 0.0 or not np.isfinite(d[i]):
+            raise np.linalg.LinAlgError(f"zero or non-finite pivot at row {i}")
+
+    # Eliminación hacia delante.
+    for i in range(1, n):
+        check_pivot(i - 1)
+        m = a[i - 1] / d[i - 1]
+        d[i] -= m * c[i - 1]
+        q[i] -= m * q[i - 1]
+    check_pivot(n - 1)
+
+    # Sustitución hacia atrás.
+    x = np.empty(n)
+    x[-1] = q[-1] / d[-1]
+    for i in range(n - 2, -1, -1):
+        x[i] = (q[i] - c[i] * x[i + 1]) / d[i]
     return x
 
 def solve_linear_system(A,b,method='auto',tol=1e-10,maxiter=10000,x0=None):
@@ -55,8 +96,11 @@ def solve_linear_system(A,b,method='auto',tol=1e-10,maxiter=10000,x0=None):
             if hist[-1] <= tol: ok=True; break
         it=k
     elif method=='thomas':
-        D=A.toarray() if sparse.issparse(A) else np.asarray(A)
-        x=thomas(np.diag(D,-1),np.diag(D),np.diag(D,1),b)
+        if sparse.issparse(A):  # extrae las diagonales sin formar la matriz densa
+            x = thomas(A.diagonal(-1), A.diagonal(0), A.diagonal(1), b)
+        else:
+            D = np.asarray(A)
+            x = thomas(np.diag(D, -1), np.diag(D), np.diag(D, 1), b)
         hist=[_relres(A,x,b)]; ok=True; it=1
     else: raise ValueError(f'unknown method: {method}')
     return SolverResult(np.asarray(x),ok,it,hist,time.perf_counter()-t,method)

@@ -20,7 +20,7 @@ from scipy.sparse.linalg import spsolve
 
 from minipde.boundary_conditions import DirichletBC, RobinBC
 from minipde.linear_solvers import thomas
-from minipde.mesh import uniform_grid
+from minipde.mesh import uniform_grid, uniform_spacing
 
 Field = Callable[[np.ndarray], np.ndarray]
 
@@ -112,15 +112,8 @@ def _evaluate(f: Field, x: np.ndarray, name: str) -> np.ndarray:
 
 
 def _spacing(x: np.ndarray) -> float:
-    """Valida una malla 1D uniforme y creciente y devuelve dx."""
-    if x.ndim != 1 or x.size < 3:
-        raise ValueError("a one-dimensional grid with at least 3 nodes is required")
-    if not np.all(np.isfinite(x)):
-        raise ValueError("grid must be finite")
-    dx = np.diff(x)
-    if np.any(dx <= 0.0) or not np.allclose(dx, dx[0], rtol=1e-10, atol=0.0):
-        raise ValueError("a strictly increasing uniform grid is required")
-    return float(dx[0])
+    """Valida una malla uniforme con al menos 3 nodos y devuelve dx = L/(N-1)."""
+    return uniform_spacing(x, min_nodes=3)
 
 
 def face_conductivity(x: np.ndarray, k: Field, method: str = "midpoint") -> np.ndarray:
@@ -255,7 +248,7 @@ def solve_diffusion_1d(
 
 def _face_fluxes_data(solution: DiffusionSolution) -> tuple[np.ndarray, np.ndarray]:
     x, p = solution.x, solution.problem
-    dx = x[1] - x[0]
+    dx = _spacing(x)
     w = face_conductivity(x, p.conductivity, solution.interface) / dx
     Q = integrate_source(x, p.source)
     return w, Q
