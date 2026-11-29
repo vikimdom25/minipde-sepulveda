@@ -67,6 +67,9 @@ from minipde.verification import max_error
 
 YELLOW = "#f2a600"  # 4.º color categórico de la paleta de referencia
 
+# T_IN = 5 °C es la condición interior del primer planteamiento. Se mantiene
+# porque este estudio compara mecanismos numéricos frente a la solución
+# analítica del MISMO problema: la conclusión no depende de T_IN.
 H_R, T_INF, T_IN, Q_FLUX = 500.0, -20.0, 5.0, 20e3
 LEFT, RIGHT = DirichletBC(T_IN), RobinBC(h=H_R, u_inf=T_INF)
 SWEEP = np.arange(11, 402)

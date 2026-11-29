@@ -67,6 +67,29 @@ $$
 Este balance se usará como verificación adicional, a través del *defecto de
 balance* discreto.
 
+> **Nota para el informe: el extremo de Dirichlet no es una "fuente".**
+> El enunciado no exige ninguna fuente de calor en $x = 0$. Allí se impone
+> una **temperatura**, no un flujo. El extremo actúa como un **depósito** a
+> temperatura $u_0$: aporta o absorbe el calor necesario para mantenerla.
+> Ese calor es el flujo de reacción $\phi(0)$, y su signo sale de la
+> solución:
+>
+> - $\phi(0) > 0$: entra calor por $x = 0$ y el extremo hace de **fuente**.
+>   Es el montaje clásico de barra o aleta con base caliente, con
+>   $u_0 > u_\infty$ y $q = 0$.
+> - $\phi(0) < 0$: sale calor por $x = 0$ y el extremo hace de
+>   **sumidero**. Es lo que ocurre en nuestros dos casos:
+>   - en el manufacturado, $\phi(0) = -a$;
+>   - en el anti-hielo, $\phi(0) \approx -6800$ W/m², es decir, el 34 % de
+>     la potencia del calefactor se pierde hacia la cavidad.
+>
+> La fuente física del caso anti-hielo es $q(x)$ en la capa calefactora. Que
+> el extremo actúe como fuente o como sumidero depende del escenario. En un
+> borde de ataque la cavidad no tiene calefacción y solo puede ser un
+> sumidero, y por eso se descartó $u_0 = 5$ °C (ver "Condición en la cara
+> interior", §2). Conviene explicarlo en el informe para que quien lo lea no
+> espere una fuente en $x = 0$.
+
 ---
 
 ## 2. Caso físico: anti-hielo electrotérmico
@@ -97,7 +120,7 @@ encima de 0 °C? ¿Qué fracción de esa potencia se pierde hacia el interior?
 | Parámetro | Valor | Comentario |
 |---|---|---|
 | $L$ | 2,0 mm | Espesor total |
-| $u_0$ | 5 °C | Cara interior (Dirichlet); idealización, ver supuestos |
+| $u_0$ | −20 °C ($= u_\infty$) | Cara interior a la temperatura de la cavidad no calefactada (Dirichlet). Es una cota conservadora; ver "Condición en la cara interior" |
 | $h_R$ | 500 W/(m²·K) | Convección forzada en el borde de ataque |
 | $u_\infty$ | −20 °C | Aire en condiciones de engelamiento (14 CFR 25, Apéndice C) |
 | $q'' = q\cdot e_\text{cal}$ | 20 kW/m² | Potencia del calefactor por unidad de área |
@@ -133,13 +156,66 @@ $\mathrm{Nu}_D = 1{,}15\,\mathrm{Re}_D^{1/2}\,\mathrm{Pr}^{1/3}$ [5]. Con aire a
 - El barrido de $h_R$ entre 250 y 1000 W/(m²·K) de la Figura 4 cubre desde un
   remanso limpio a baja velocidad hasta un caso con turbulencia y rugosidad.
 
-**Contraste del resultado.** La potencia mínima calculada,
-$q''_\text{min} \approx 9{,}7$ kW/m² con $h_R = 500$, es del mismo orden que
-el valor de laboratorio para *running wet* en un borde de ataque de
-composite: unos 6,5 kW/m², ya con formación de hielo de *runback* aguas
-abajo [17]. El modelo no incluye el calor necesario para calentar y evaporar el
-agua que impacta, así que su $q''_\text{min}$ es una **cota inferior** de la
-potencia real (ver Limitaciones).
+### Condición en la cara interior
+
+**Qué hace la literatura.** En los modelos de protección electrotérmica, la
+cara interior del laminado se trata habitualmente como **adiabática**:
+
+- Bennani, Trontin y Radenac (2023) indican que la frontera interior "se
+  supone normalmente adiabática en el caso de los sistemas electrotérmicos",
+  y que una condición de Fourier–Robin se reserva para los sistemas de aire
+  sangrado [19].
+- Bu et al. (2020) justifican la condición adiabática porque el calefactor
+  se coloca cerca de la piel exterior para minimizar la fuga de calor hacia
+  el interior [20].
+
+**Por qué aquí es Dirichlet.** El enunciado de la actividad fija una
+condición de Dirichlet en $x = 0$. Por tanto, hay que elegir $u_0$ de forma
+que tenga un significado físico claro.
+
+**Valor elegido: $u_0 = u_\infty = -20$ °C.** La cara interior está en
+contacto con la cavidad del borde de ataque, que no tiene calefacción y está,
+aproximadamente, a la temperatura ambiente. Una condición de Dirichlet a esa
+temperatura es el **límite $h_\text{int}\to\infty$** de la condición realista,
+una Robin interior $-\phi(0) = h_\text{int}\,[u(0) - T_\text{cav}]$:
+
+- La condición adiabática ($h_\text{int} = 0$) da la **cota inferior** de las
+  pérdidas hacia el interior.
+- La Dirichlet ($h_\text{int}\to\infty$) da la **cota superior**.
+- El caso real, con convección natural en la cavidad
+  ($h_\text{int} \sim 2$–$10$ W/(m²·K) [5]), está entre ambas.
+
+**Resultado** (Tabla 9, `results/anti_hielo_condicion_interior.md`; solución
+analítica por capas con $q'' = 20$ kW/m² y $h_R = 500$ W/(m²·K)):
+
+| Condición en la cara interior | $T_\text{sup}$ [°C] | Pérdida interior | $q''_\text{min}$ [kW/m²] |
+|---|---|---|---|
+| Adiabática (literatura) | 20,0 | 0 % | 10,00 |
+| Robin, $h_\text{int} = 5$, $T_\text{cav} = T_\infty$ | 19,5 | 1,1 % | 10,12 |
+| Robin, $h_\text{int} = 50$, $T_\text{cav} = T_\infty$ | 16,5 | 8,8 % | 10,97 |
+| **Dirichlet $T_0 = T_\infty$ (caso base)** | **6,4** | **34 %** | **15,15** |
+| Dirichlet $T_0 = 5$ °C (versión anterior) | 13,6 | 16 % | 9,74 |
+
+- **La cota adiabática tiene solución cerrada.** Todo el calor sale por la
+  superficie, así que $q''_\text{min} = h_R\,(0 - T_\infty) = 10$ kW/m²
+  exactamente. El valor calculado lo reproduce.
+- **Por qué se descarta $T_0 = 5$ °C.** Daba $q''_\text{min} = 9{,}74$ kW/m²,
+  **por debajo de la cota adiabática**. Eso solo es posible si la cara
+  interior *aporta* calor a la pared, cuando una cavidad sin calefacción no
+  puede hacerlo. Era una condición no conservadora y físicamente
+  incoherente.
+- **Interpretación de ingeniería.** La potencia mínima está entre 10,0
+  (adiabática) y 15,2 kW/m² (Dirichlet). Con convección natural realista en
+  la cavidad, unos 10,1 kW/m². La Dirichlet del modelo da la **cota
+  superior conservadora**: una manta calefactora dimensionada con ella
+  funciona sea cual sea el acoplamiento con la cavidad.
+
+**Contraste del resultado.** El rango obtenido, 10–15 kW/m², es del mismo
+orden que el valor de laboratorio para *running wet* en un borde de ataque de
+composite: unos 6,5 kW/m², ya con formación de hielo de *runback* aguas abajo
+[17]. El modelo no incluye el calor necesario para calentar y evaporar el
+agua que impacta. Esa carga aumenta la potencia necesaria, así que en ese
+aspecto el modelo subestima la potencia real (ver Limitaciones).
 
 **Variante a comentar:** con escudo de aluminio ($k \approx 160$ W/(m·K)), el
 escudo es prácticamente isotermo. Se eligió titanio para que el gradiente en
@@ -148,7 +224,10 @@ esa capa sea visible.
 ### Comprobación preliminar
 
 Una resolución rápida con malla fina (4001 nodos), hecha fuera del
-repositorio y solo para comprobar que los parámetros son sensatos, da:
+repositorio y solo para comprobar que los parámetros son sensatos, dio lo
+siguiente. Se hizo con la condición interior anterior, $T_0 = 5$ °C, que
+después se descartó; los valores con el caso base actual están en la
+Tabla 5.
 
 | Magnitud | Valor aproximado |
 |---|---|
@@ -180,9 +259,11 @@ Estos valores deberán reproducirse con el solver definitivo.
   superficie (*runback*), ni el calor latente o sensible del agua que impacta.
 - $h_R$ varía a lo largo de la cuerda (es máximo cerca del punto de
   remanso); aquí se toma un valor representativo.
-- $u_0$ constante en la cara interior es una idealización: en realidad esa
-  cara intercambia calor con el aire de la cavidad interior, lo que se
-  describiría mejor con una segunda condición Robin.
+- La Dirichlet interior ($u_0 = T_\infty$) es el caso extremo de
+  acoplamiento con la cavidad. La condición realista sería una Robin con
+  convección natural, que da pérdidas mucho menores (Tabla 9). Además, la
+  cavidad estará algo por encima de $T_\infty$ por el calentamiento de
+  recuperación y por las propias pérdidas del calefactor.
 - No se considera radiación.
 
 ---
@@ -367,6 +448,13 @@ conserva el orden global 2. La derivación completa irá en
     *(comprobar autoría)*
 17. *Electrically Heated Composite Leading Edges for Aircraft Anti-Icing
     Applications* (ResearchGate 291300844). *(completar autores y revista)*
+19. L. Bennani, P. Trontin, E. Radenac, "Numerical Simulation of an
+    Electrothermal Ice Protection System in Anti-Icing and Deicing Mode",
+    *Aerospace*, 10(1), 75, 2023. <https://www.mdpi.com/2226-4310/10/1/75>
+20. X. Bu, G. Lin, X. Shen, Z. Hu, D. Wen, "Numerical simulation of aircraft
+    thermal anti-icing system based on a tight-coupling method",
+    *International Journal of Heat and Mass Transfer*, 148, 119061, 2020.
+    doi:10.1016/j.ijheatmasstransfer.2019.119061
 
 ---
 
@@ -384,4 +472,7 @@ conserva el orden global 2. La derivación completa irá en
       (ver `actividad1_discretizacion.md`).
 - [x] Reproducir con el solver definitivo los valores de la comprobación
       preliminar: 13,6 °C en la superficie, 16 % perdido hacia el interior y
-      9,7 kW/m² de potencia mínima (Tabla 5).
+      9,7 kW/m² de potencia mínima, con $T_0 = 5$ °C (Tabla 9).
+- [x] Justificar la condición de la cara interior con bibliografía: se
+      cambió $T_0$ de 5 °C a $T_\infty$ (ver "Condición en la cara
+      interior").

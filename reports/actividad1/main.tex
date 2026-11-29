@@ -81,17 +81,19 @@ difusión estacionaria con conductividad variable, condición de Dirichlet en
 $x=0$ y condición de Robin en $x=L$. La discretización es conservativa: cada
 ecuación es un balance de flujos en un volumen de control, la conductividad de
 cada cara es la de la resistencia térmica en serie entre nodos y la frontera
-Robin se trata con un balance en media celda. El sistema tridiagonal resultante se resuelve con el algoritmo de
-Thomas implementado en MiniPDE y se compara con \texttt{scipy.sparse}. Con una
+Robin se trata con un balance en media celda. El sistema tridiagonal se
+resuelve con el algoritmo de Thomas de MiniPDE y se compara con
+\texttt{scipy.sparse}. Con una
 solución manufacturada y $N=21$ a $161$ nodos se observa orden $p=2{,}000$ en
 las normas $L^\infty$ y $L^2$, residuos del orden de $10^{-15}$ y un defecto de
 balance global inferior a $3\cdot10^{-13}$. Un experimento de control
 confirma que, sin la fuente de la media celda, el orden cae a 1. Un estudio
-con hasta $1{,}3\cdot10^{6}$ nodos separa el error de truncamiento del de
-redondeo. El método se aplica a un sistema anti-hielo electrotérmico de tres
+hasta $1{,}3\cdot10^{6}$ nodos separa truncamiento y redondeo. El método se
+aplica a un sistema anti-hielo electrotérmico de tres
 capas: el esquema es exacto en los nodos frente a la solución analítica por
-capas, y la potencia mínima para mantener la superficie a \SI{0}{\celsius} es
-de unos \SI{9.7}{kW.m^{-2}} con $h_R=\SI{500}{W.m^{-2}.K^{-1}}$.
+capas, y la potencia mínima para mantener la superficie a \SI{0}{\celsius},
+con $h_R=\SI{500}{W.m^{-2}.K^{-1}}$, queda acotada entre 10,0 y
+\SI{15.2}{kW.m^{-2}} según el acoplamiento con la cavidad interior.
 
 % =============================================================================
 \section{Formulación del problema}
@@ -176,7 +178,8 @@ potencia por unidad de área $q''$ mantiene la superficie a
     Escudo Ti-6Al-4V, \SIrange{1.7}{2.0}{mm} & $k=6{,}7$ & 6,6--7,5 \si{W.m^{-1}.K^{-1}} & \cite{upmet_ti64} \\
     $q''=q\,e_\text{cal}$ & \SI{20}{kW.m^{-2}} & 6,5--30 (ensayos), $\sim$54 (diseño) & \cite{composite_le,scholz2009} \\
     $h_R$ & \SI{500}{W.m^{-2}.K^{-1}} & 270--590 (estimado), 150--200 lejos del remanso & \cite{bergman2011,icas2004} \\
-    $u_\infty$, $u_0$ & \SI{-20}{\celsius}, \SI{5}{\celsius} & envolvente de engelamiento & \cite{cfr25c} \\
+    $u_\infty$ & \SI{-20}{\celsius} & envolvente de engelamiento & \cite{cfr25c} \\
+    $u_0$ & $=u_\infty$ & cara adiabática en la literatura (ver texto) & \cite{bennani2023,bu2020} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -200,7 +203,20 @@ modo que el problema es lineal. (iv) Contacto térmico perfecto entre capas.
 \paragraph{Limitaciones.} No se modelan el calentamiento y la evaporación del
 agua que impacta, ni el agua que escurre (\emph{runback}), ni la radiación.
 $h_R$ varía a lo largo de la cuerda. La cara interior está a temperatura
-fija, cuando en realidad intercambia calor con la cavidad interior.
+fija, que es el caso extremo del intercambio de calor con la cavidad.
+
+\paragraph{Condición en la cara interior.} En los modelos de protección
+electrotérmica la cara interior suele tratarse como adiabática
+\cite{bennani2023,bu2020}, porque el calefactor se sitúa junto a la piel
+exterior para minimizar la fuga de calor hacia dentro. El enunciado exige,
+sin embargo, una condición de Dirichlet en $x=0$. Se toma $u_0=T_\infty$: la
+cara interior a la temperatura de la cavidad no calefactada. Es el límite
+$h_\text{int}\to\infty$ de la condición realista, una Robin interior
+$-\phi(0)=h_\text{int}[u(0)-T_\text{cav}]$. La condición adiabática
+($h_\text{int}=0$) y la Dirichlet ($h_\text{int}\to\infty$) dan, por tanto,
+las cotas inferior y superior de las pérdidas hacia el interior. La
+Sección~\ref{sec:resultados} cuantifica ambas. Un valor $u_0>T_\infty$ sería
+incoherente, porque haría que la cavidad aportara calor a la pared.
 
 % =============================================================================
 \section{Discretización y condiciones de contorno}
@@ -398,13 +414,28 @@ discretización se comporta como predice la teoría.
 La Tabla~\ref{tab:conv} y la Figura~\ref{fig:conv} muestran que el orden
 observado es $p=2{,}000$ desde la malla más gruesa, en ambas normas. Las
 mallas están, por tanto, en el régimen asintótico. El residuo
-($\sim10^{-15}$) y $\delta_\text{bal}$ ($\le 2{,}5\cdot10^{-13}$) son del
+($\sim10^{-15}$) y $\delta_\text{bal}$ ($\le 1{,}5\cdot10^{-13}$) son del
 orden del redondeo. El primero confirma que el sistema se resuelve con
-precisión de máquina; el segundo, que el esquema es conservativo. Ninguno de
-los dos mide el error de discretización, que es lo que mide $E_\infty$. El
-experimento de control (Tabla~\ref{tab:control}) da $p=0{,}999$ y errores
-unas 200 veces mayores, lo que confirma que el término $Q_M$ de la media
-celda es imprescindible.
+precisión de máquina; el segundo, que el esquema es conservativo. Sin
+embargo, por la suma telescópica, $\delta_\text{bal}$ es la suma de los
+residuos de las filas $1..M$, así que no aporta información independiente.
+
+La verificación no tautológica del balance compara los flujos de frontera
+calculados con los exactos, $\phi(0)=-a$ y $\phi(L)=-2a\cos a$
+(Tabla~\ref{tab:flujos}). Ambos convergen con $p=2{,}000$. Además, sus
+errores coinciden en todas las mallas, porque
+$\phi_L-\phi_0=\sum Q_i=\int_0^L q\,dx$ se cumple de forma exacta tanto en
+el esquema como en la solución continua. Es otra manifestación de la
+conservación. El experimento de control (Tabla~\ref{tab:control}) da
+$p=0{,}999$ y errores unas 260 veces mayores, lo que confirma que el término
+$Q_M$ de la media celda es imprescindible.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Caso manufacturado: error en los flujos de frontera, $\phi_0$ (media celda $V_0$) y $\phi_L=h_R(u_M-u_\infty)$.}
+  \label{tab:flujos}
+  \tabla{flujos_frontera}
+\end{table}
 
 \begin{table}[htbp]
   \centering\small
@@ -527,29 +558,54 @@ de Robin ($5{,}4\cdot10^5+500$) conserva 13 cifras de $h_R$.
 
 La Figura~\ref{fig:fisico}a muestra el perfil. En el GFRP es lineal, en el
 calefactor parabólico y en el escudo casi plano. La temperatura máxima,
-\SI{19.0}{\celsius}, está en $x=\SI{1.54}{mm}$, donde $\phi=0$, es decir, en
-$x_\text{cal}+(-\phi_0)/q$. Está desplazada hacia la cara interior porque el
-camino exterior tiene menos resistencia térmica. Se puede comprobar con
-resistencias en serie:
+\SI{9.9}{\celsius}, está en $x\approx\SI{1.57}{mm}$, donde $\phi=0$, es
+decir, en $x_\text{cal}+(-\phi_0)/q$. Como las dos caras están a la misma
+temperatura ($T_\infty$), el calor se reparte en proporción inversa a las
+resistencias térmicas en serie:
 \begin{itemize}
   \item hacia fuera: $e_\text{Ti}/k_\text{Ti}+1/h_R=4{,}5\cdot10^{-5}+2\cdot10^{-3}$ \si{m^2.K.W^{-1}}, dominada por la convección;
   \item hacia dentro: $e_\text{GFRP}/k_\text{GFRP}=4{,}3\cdot10^{-3}$ \si{m^2.K.W^{-1}}.
 \end{itemize}
-Por eso solo el 16,1\,\% de la potencia se pierde hacia el interior
-(Tabla~\ref{tab:fisico}). La caída de temperatura en el escudo es de unos
-\SI{0.75}{\celsius} y en la convección de \SI{33.6}{\celsius}. El balance
-cierra hasta $2\cdot10^{-13}$ y el error frente a la solución analítica es
-$10^{-11}$\,\si{\celsius}.
+La estimación $R_\text{fuera}/(R_\text{fuera}+R_\text{dentro})\approx32\,\%$
+concuerda con el 34,0\,\% calculado (Tabla~\ref{tab:fisico}). La caída de
+temperatura en el escudo es de unos \SI{0.6}{\celsius} y en la convección de
+\SI{26.4}{\celsius}. El balance cierra hasta $5\cdot10^{-13}$ y el error
+frente a la solución analítica es $10^{-11}$\,\si{\celsius}.
 
-La superficie queda a \SI{13.6}{\celsius}. Como el problema es lineal en
+La superficie queda a \SI{6.4}{\celsius}. Como el problema es lineal en
 $q''$, la potencia mínima para mantener la superficie a \SI{0}{\celsius} se
 obtiene de forma exacta con dos resoluciones (Figura~\ref{fig:fisico}b):
-4,3, 9,7 y \SI{20.6}{kW.m^{-2}} para $h_R=250$, 500 y
-\SI{1000}{W.m^{-2}.K^{-1}}. Es decir, la potencia necesaria es proporcional,
-aproximadamente, a $h_R$. Con $h_R=500$ el valor es del mismo orden que los
-\SI{6.5}{kW.m^{-2}} medidos en laboratorio en un borde de ataque de
-composite \cite{composite_le}. Como el modelo omite el calor que absorbe el
-agua que impacta, $q''_\text{min}$ es una \emph{cota inferior}.
+9,7, 15,1 y \SI{26.0}{kW.m^{-2}} para $h_R=250$, 500 y
+\SI{1000}{W.m^{-2}.K^{-1}}.
+
+\paragraph{Sensibilidad a la condición interior.} La
+Tabla~\ref{tab:interior} compara la Dirichlet con la condición adiabática de
+la literatura y con una Robin interior, usando la solución analítica por
+capas. Resultados:
+\begin{itemize}
+  \item La cota adiabática tiene solución cerrada: todo el calor sale al aire
+    y $q''_\text{min}=h_R(0-T_\infty)=\SI{10}{kW.m^{-2}}$.
+  \item Con convección natural en la cavidad ($h_\text{int}=5$) se obtiene
+    \SI{10.1}{kW.m^{-2}}.
+  \item La Dirichlet del modelo da la cota superior, \SI{15.2}{kW.m^{-2}}.
+    Una manta dimensionada con ella funciona sea cual sea el acoplamiento
+    con la cavidad.
+\end{itemize}
+Un primer planteamiento con $u_0=\SI{5}{\celsius}$ daba \SI{9.7}{kW.m^{-2}},
+\emph{por debajo} de la cota adiabática. Eso solo es posible si la cavidad
+aporta calor, así que se descartó por incoherente.
+
+El rango obtenido, 10--\SI{15}{kW.m^{-2}}, es del orden de los
+\SI{6.5}{kW.m^{-2}} medidos en laboratorio en un borde de ataque de composite
+\cite{composite_le}. El modelo omite el calor que absorbe el agua que
+impacta, carga que aumentaría la potencia necesaria.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Condición en la cara interior ($q''=\SI{20}{kW.m^{-2}}$, $h_R=\SI{500}{W.m^{-2}.K^{-1}}$, $T_\infty=\SI{-20}{\celsius}$; solución analítica por capas).}
+  \label{tab:interior}
+  \tabla{anti_hielo_condicion_interior}
+\end{table}
 
 \begin{figure}[htbp]
   \centering
@@ -561,7 +617,7 @@ agua que impacta, $q''_\text{min}$ es una \emph{cota inferior}.
     \includegraphics[width=\linewidth]{anti_hielo_potencia_minima}
     \caption{Temperatura de superficie frente a $q''$.}
   \end{subfigure}
-  \caption{Caso anti-hielo ($u_\infty=\SI{-20}{\celsius}$, $u_0=\SI{5}{\celsius}$).}
+  \caption{Caso anti-hielo ($u_0=u_\infty=\SI{-20}{\celsius}$).}
   \label{fig:fisico}
 \end{figure}
 
@@ -593,8 +649,10 @@ agua que impacta, $q''_\text{min}$ es una \emph{cota inferior}.
     consistentes con la geometría real de la malla: entre una variante y otra
     cambia unas 400 veces. Trabajar en \si{\celsius} lo reduce entre 100 y
     175 veces.
-  \item En el caso anti-hielo, la potencia mínima es de unos
-    \SI{9.7}{kW.m^{-2}} y está controlada por la convección exterior.
+  \item En el caso anti-hielo, la potencia mínima está entre 10,0 y
+    \SI{15.2}{kW.m^{-2}}. La cota inferior corresponde a la cara interior
+    adiabática de la literatura y la superior a la Dirichlet del modelo. La
+    convección exterior la controla.
 \end{itemize}
 \textbf{Limitaciones:} el modelo es 1D, estacionario y sin cambio de fase;
 $h_R$ es uniforme; la cara interior es isoterma; las propiedades no dependen

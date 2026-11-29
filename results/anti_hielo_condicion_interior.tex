@@ -1,0 +1,13 @@
+% Generado por examples/activity1_diffusion.py — no editar a mano.
+% Tabla 9. Condición de la cara interior (q'' = 20 kW/m², h_R = 500 W/(m²K), T∞ = −20 °C; solución analítica por capas)
+\begin{tabular}{lrrr}
+\toprule
+Condición en la cara interior & $T_\mathrm{sup}$ [\si{\celsius}] & Pérdida interior [\%] & $q''_\mathrm{min}$ [\si{kW.m^{-2}}] \\
+\midrule
+Adiabática (estándar en la literatura) & \num{20.0000} & \num{0.0000} & \num{10.0000} \\
+Robin, $h_\mathrm{int}$ = 5 \si{W.m^{-2}.K^{-1}}, $T_\mathrm{cav}$ = $T_\infty$ & \num{19.5405} & \num{1.1489} & \num{10.1162} \\
+Robin, $h_\mathrm{int}$ = 50 \si{W.m^{-2}.K^{-1}}, $T_\mathrm{cav}$ = $T_\infty$ & \num{16.4765} & \num{8.8087} & \num{10.9660} \\
+Dirichlet $T_0$ = $T_\infty$ (caso base) & \num{6.4053} & \num{33.9868} & \num{15.1485} \\
+Dirichlet $T_0$ = 5 \si{\celsius} (versión anterior) & \num{13.5510} & \num{16.1224} & \num{9.7361} \\
+\bottomrule
+\end{tabular}

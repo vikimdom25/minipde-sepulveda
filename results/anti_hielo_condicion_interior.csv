@@ -1,0 +1,6 @@
+Condición en la cara interior,T_sup [°C],Pérdida interior [%],q'' mínima [kW/m²]
+Adiabática (estándar en la literatura),20.0,0.0,10.0
+"Robin, h_int = 5 W/(m²K), T_cav = T∞",19.540455630139885,1.1488609246510744,10.116221313724525
+"Robin, h_int = 50 W/(m²K), T_cav = T∞",16.476503883113992,8.80874029222106,10.965963220646575
+Dirichlet T₀ = T∞ (caso base),6.40528186897568,33.986795327584105,15.148484382198701
+Dirichlet T₀ = 5 °C (versión anterior),13.551041137636474,16.122397155919867,9.736113248192558
