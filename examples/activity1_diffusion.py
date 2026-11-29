@@ -1,0 +1,523 @@
+"""Actividad 1 · Difusión estacionaria con conductividad variable.
+
+Genera, con un único comando, todas las figuras y tablas del informe:
+
+    python examples/activity1_diffusion.py
+
+Salidas (rutas relativas a la raíz del repositorio):
+    figures/   figuras PNG
+    results/   tablas en CSV y Markdown
+
+Experimentos:
+  1. Caso manufacturado: convergencia en N = 21, 41, 81, 161 (L∞, L2, orden
+     observado, residuo y defecto de balance) y comparación con la solución
+     exacta.
+  2. Experimento de control: Robin sin la fuente de la media celda (orden 1).
+  3. Comparación de las medias de k en las interfaces (manufacturado y físico).
+  4. Comparación del solver propio (Thomas) con SciPy (spsolve).
+  5. Caso físico: anti-hielo electrotérmico; perfil, flujos y potencia mínima.
+
+Formulación y discretización: docs/actividad1_formulacion.md y
+docs/actividad1_discretizacion.md.
+"""
+
+from __future__ import annotations
+
+import csv
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+from minipde.boundary_conditions import DirichletBC, RobinBC  # noqa: E402
+from minipde.linear_solvers import thomas  # noqa: E402
+from minipde.models.diffusion_stationary import (  # noqa: E402
+    INTERFACE_METHODS,
+    StationaryDiffusionProblem,
+    assemble_diffusion_1d,
+    balance_defect,
+    boundary_fluxes,
+    integrate_source,
+    solve_diffusion_1d,
+)
+from minipde.verification import l2_error, max_error  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+FIG_DIR = ROOT / "figures"
+RES_DIR = ROOT / "results"
+
+REFINEMENT = (21, 41, 81, 161)
+
+# Estilo: paleta categórica de referencia (orden fijo), texto en grises.
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+INK, INK_2, GRID = "#191919", "#666666", "#e3e3e3"
+plt.rcParams.update(
+    {
+        "figure.dpi": 110,
+        "savefig.dpi": 200,
+        "font.size": 10,
+        "axes.edgecolor": INK_2,
+        "axes.labelcolor": INK,
+        "axes.titlesize": 11,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.color": GRID,
+        "grid.linewidth": 0.8,
+        "xtick.color": INK_2,
+        "ytick.color": INK_2,
+        "lines.linewidth": 1.6,
+        "lines.markersize": 6,
+        "legend.frameon": False,
+    }
+)
+
+
+# ---------------------------------------------------------------------------
+# Definición de los casos
+# ---------------------------------------------------------------------------
+
+A_MMS = 3.0 * np.pi / 4.0
+
+
+def manufactured_case():
+    """k = 1 + x^2, u = 1 + sin(a x) con a = 3π/4, L = 1, h_R = 2 (adimensional)."""
+    a = A_MMS
+
+    def k(x):
+        return 1.0 + x**2
+
+    def q(x):
+        return (1.0 + x**2) * a**2 * np.sin(a * x) - 2.0 * a * x * np.cos(a * x)
+
+    def exact(x):
+        return 1.0 + np.sin(a * x)
+
+    h_r = 2.0
+    u_inf = exact(1.0) + k(1.0) * a * np.cos(a) / h_r
+    problem = StationaryDiffusionProblem(
+        length=1.0,
+        conductivity=k,
+        source=q,
+        left=DirichletBC(float(exact(0.0))),
+        right=RobinBC(h=h_r, u_inf=float(u_inf)),
+    )
+    return problem, exact
+
+
+@dataclass(frozen=True)
+class Layer:
+    name: str
+    x0: float  # m
+    x1: float  # m
+    k: float  # W/(m K)
+
+
+# Laminado del borde de ataque, de la cara interior a la exterior.
+LAYERS = (
+    Layer("GFRP", 0.0, 1.5e-3, 0.35),
+    Layer("Calefactor", 1.5e-3, 1.7e-3, 0.30),
+    Layer("Escudo Ti-6Al-4V", 1.7e-3, 2.0e-3, 6.7),
+)
+HEATER = LAYERS[1]
+
+
+def anti_icing_case(
+    q_flux: float = 20e3,  # W/m^2, potencia del calefactor por unidad de área
+    h_r: float = 500.0,  # W/(m^2 K)
+    t_inf: float = -20.0,  # °C
+    t_in: float = 5.0,  # °C
+) -> StationaryDiffusionProblem:
+    """Anti-hielo electrotérmico (ver docs/actividad1_formulacion.md, §2)."""
+    q_vol = q_flux / (HEATER.x1 - HEATER.x0)  # W/m^3
+
+    def k(x):
+        x = np.asarray(x, dtype=float)
+        out = np.full_like(x, LAYERS[-1].k)
+        for layer in reversed(LAYERS[:-1]):
+            out = np.where(x < layer.x1, layer.k, out)
+        return out
+
+    def q(x):
+        x = np.asarray(x, dtype=float)
+        return np.where((x > HEATER.x0) & (x < HEATER.x1), q_vol, 0.0)
+
+    return StationaryDiffusionProblem(
+        length=LAYERS[-1].x1,
+        conductivity=k,
+        source=q,
+        left=DirichletBC(t_in),
+        right=RobinBC(h=h_r, u_inf=t_inf),
+    )
+
+
+def anti_icing_exact(x, q_flux=20e3, h_r=500.0, t_inf=-20.0, t_in=5.0):
+    """Solución analítica por capas del caso anti-hielo.
+
+    En cada capa j, con s = x - a_j:  φ(x) = φ(a_j) + q_j s  y
+    u(x) = u(a_j) - [φ(a_j) s + q_j s²/2] / k_j.
+    u(L) es afín en el flujo φ0 de x=0; la condición Robin lo determina.
+    """
+    q_vol = {HEATER.name: q_flux / (HEATER.x1 - HEATER.x0)}
+
+    def march(phi0, x_eval):
+        u_eval = np.empty_like(x_eval)
+        u_a, phi_a = t_in, phi0
+        for layer in LAYERS:
+            qj = q_vol.get(layer.name, 0.0)
+            inside = (x_eval >= layer.x0) & (x_eval <= layer.x1)
+            s = x_eval[inside] - layer.x0
+            u_eval[inside] = u_a - (phi_a * s + 0.5 * qj * s**2) / layer.k
+            t = layer.x1 - layer.x0
+            u_a -= (phi_a * t + 0.5 * qj * t**2) / layer.k
+            phi_a += qj * t
+        return u_eval, u_a, phi_a
+
+    # Robin: φ(L) - h (u(L) - T∞) = 0, afín en φ0 -> se resuelve con dos evaluaciones.
+    def robin_residual(phi0):
+        _, u_L, phi_L = march(phi0, np.empty(0))
+        return phi_L - h_r * (u_L - t_inf)
+
+    r0, r1 = robin_residual(0.0), robin_residual(1.0)
+    phi0 = -r0 / (r1 - r0)
+    return march(phi0, np.asarray(x, dtype=float))[0]
+
+
+# ---------------------------------------------------------------------------
+# Utilidades de salida
+# ---------------------------------------------------------------------------
+
+
+def save_table(name: str, header: list[str], rows: list[list], title: str) -> None:
+    """Guarda una tabla en CSV y en Markdown y la imprime por pantalla."""
+    with open(RES_DIR / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+    def fmt(v):
+        if isinstance(v, str):
+            return v
+        if isinstance(v, (int, np.integer)):
+            return str(v)
+        return f"{v:.3e}" if (v != 0 and (abs(v) < 1e-2 or abs(v) >= 1e4)) else f"{v:.4f}"
+
+    lines = [f"**{title}**", "", "| " + " | ".join(header) + " |"]
+    lines.append("|" + "---|" * len(header))
+    lines += ["| " + " | ".join(fmt(v) for v in row) + " |" for row in rows]
+    text = "\n".join(lines) + "\n"
+    (RES_DIR / f"{name}.md").write_text(text, encoding="utf-8")
+    print(text)
+
+
+def orders(h, e) -> list:
+    """Orden observado entre mallas consecutivas; '—' en la primera."""
+    p = np.log(np.asarray(e[:-1]) / np.asarray(e[1:])) / np.log(np.asarray(h[:-1]) / np.asarray(h[1:]))
+    return ["—"] + [float(v) for v in p]
+
+
+def relative_residual(sol) -> float:
+    s = sol.system
+    return float(np.linalg.norm(s.rhs - s.matvec(sol.u)) / np.linalg.norm(s.rhs))
+
+
+def solve_without_half_cell_source(problem, n):
+    """Control: Robin sin Q_M (equivale a la diferencia hacia atrás)."""
+    x = np.linspace(0.0, problem.length, n)
+    s = assemble_diffusion_1d(problem, x)
+    s.rhs[-1] -= integrate_source(x, problem.source)[-1]
+    return x, thomas(s.lower, s.diag, s.upper, s.rhs)
+
+
+# ---------------------------------------------------------------------------
+# 1–2. Caso manufacturado: convergencia y control
+# ---------------------------------------------------------------------------
+
+
+def manufactured_study():
+    problem, exact = manufactured_case()
+    h, e_inf, e_l2, res, bal, e_ctrl = [], [], [], [], [], []
+    for n in REFINEMENT:
+        sol = solve_diffusion_1d(problem, n)
+        ue = exact(sol.x)
+        h.append(sol.x[1] - sol.x[0])
+        e_inf.append(max_error(sol.u, ue))
+        e_l2.append(l2_error(sol.x, sol.u, ue))
+        res.append(relative_residual(sol))
+        bal.append(balance_defect(sol))
+        xc, uc = solve_without_half_cell_source(problem, n)
+        e_ctrl.append(max_error(uc, exact(xc)))
+
+    p_inf, p_l2 = orders(h, e_inf), orders(h, e_l2)
+    save_table(
+        "convergencia_manufacturado",
+        ["N", "h", "Error L∞", "Error L2", "p (L∞)", "p (L2)", "Residuo ‖Au−b‖/‖b‖", "Balance"],
+        [
+            [n, h[i], e_inf[i], e_l2[i], p_inf[i], p_l2[i], res[i], bal[i]]
+            for i, n in enumerate(REFINEMENT)
+        ],
+        "Tabla 1. Caso manufacturado (k en punto medio, solver de Thomas)",
+    )
+    save_table(
+        "control_robin",
+        ["N", "h", "Error L∞ (media celda)", "p", "Error L∞ (sin Q_M)", "p"],
+        [
+            [n, h[i], e_inf[i], p_inf[i], e_ctrl[i], orders(h, e_ctrl)[i]]
+            for i, n in enumerate(REFINEMENT)
+        ],
+        "Tabla 2. Experimento de control: Robin sin la fuente de la media celda",
+    )
+
+    # Figura 1: solución numérica frente a manufacturada.
+    fig, ax = plt.subplots(figsize=(6.0, 3.8))
+    xf = np.linspace(0.0, 1.0, 400)
+    ax.plot(xf, exact(xf), color=INK_2, lw=1.2, label="Manufacturada $u(x)=1+\\sin(3\\pi x/4)$")
+    sol = solve_diffusion_1d(problem, REFINEMENT[0])
+    ax.plot(sol.x, sol.u, "o", color=BLUE, mec="white", mew=1.0, ms=6.5,
+            label=f"Numérica (N = {REFINEMENT[0]})")
+    ax.set_xlabel("x [–]")
+    ax.set_ylabel("u [–]")
+    ax.set_title("Caso manufacturado: k(x) = 1 + x², Dirichlet en x=0, Robin en x=1",
+                 loc="left", color=INK)
+    ax.legend(loc="lower center")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "manufacturado_solucion.png")
+    plt.close(fig)
+
+    # Figura 2: convergencia log-log con referencia h².
+    h_arr = np.asarray(h)
+    fig, ax = plt.subplots(figsize=(6.0, 4.2))
+    ax.loglog(h_arr, e_inf, "o-", color=BLUE, label="L∞, Robin en media celda")
+    ax.loglog(h_arr, e_l2, "s-", color=AQUA, label="L2, Robin en media celda")
+    ax.loglog(h_arr, e_ctrl, "^-", color=ORANGE, label="L∞, Robin sin $Q_M$ (control)")
+    # Rectas de referencia desplazadas por debajo de los datos para que se vean.
+    ref2 = 0.35 * e_l2[0] * (h_arr / h_arr[0]) ** 2
+    ref1 = 0.35 * e_ctrl[0] * (h_arr / h_arr[0])
+    ax.loglog(h_arr, ref2, "--", color=INK_2, lw=1.0)
+    ax.loglog(h_arr, ref1, ":", color=INK_2, lw=1.0)
+    ax.annotate("pendiente 2 ($h^2$)", (h_arr[0], ref2[0]), xytext=(6, 0),
+                textcoords="offset points", color=INK_2, fontsize=9, va="center")
+    ax.annotate("pendiente 1 ($h$)", (h_arr[0], ref1[0]), xytext=(6, 0),
+                textcoords="offset points", color=INK_2, fontsize=9, va="center")
+    ax.set_xlabel("h = Δx [–]")
+    ax.set_ylabel("Error [–]")
+    ax.set_title("Convergencia: caso manufacturado (N = 21 a 161)", loc="left", color=INK)
+    ax.set_xlim(h_arr.min() / 1.5, h_arr.max() * 2.2)
+    ax.legend(loc="lower right")
+    ax.grid(True, which="minor", color=GRID, lw=0.4)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "convergencia_loglog.png")
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# 3. Medias de k en las interfaces
+# ---------------------------------------------------------------------------
+
+
+def interface_study():
+    rows = []
+    problem, exact = manufactured_case()
+    for method in INTERFACE_METHODS:
+        h, e = [], []
+        for n in REFINEMENT:
+            sol = solve_diffusion_1d(problem, n, interface=method)
+            h.append(sol.x[1] - sol.x[0])
+            e.append(max_error(sol.u, exact(sol.x)))
+        rows.append(["Manufacturado", method, e[0], e[-1], orders(h, e)[-1]])
+
+    # Caso físico: referencia = solución analítica por capas.
+    physical = anti_icing_case()
+    for method in INTERFACE_METHODS:
+        h, e = [], []
+        for n in REFINEMENT:
+            sol = solve_diffusion_1d(physical, n, interface=method)
+            h.append(sol.x[1] - sol.x[0])
+            e.append(max_error(sol.u, anti_icing_exact(sol.x)))
+        p = orders(h, e)[-1] if e[-1] > 1e-9 else "— (redondeo)"
+        rows.append(["Anti-hielo [°C]", method, e[0], e[-1], p])
+
+    save_table(
+        "medias_interfaz",
+        ["Caso", "k en caras", "Error L∞ N=21", "Error L∞ N=161", "p (81→161)"],
+        rows,
+        "Tabla 3. Influencia del cálculo de k en las caras",
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Solver propio frente a SciPy
+# ---------------------------------------------------------------------------
+
+
+def solver_study():
+    rows = []
+    cases = {"Manufacturado": manufactured_case()[0], "Anti-hielo": anti_icing_case()}
+    for name, problem in cases.items():
+        for n in REFINEMENT:
+            out = {}
+            for solver in ("thomas", "scipy"):
+                t0 = time.perf_counter()
+                for _ in range(20):
+                    sol = solve_diffusion_1d(problem, n, solver=solver)
+                out[solver] = (sol, (time.perf_counter() - t0) / 20)
+            a, b = out["thomas"][0], out["scipy"][0]
+            cond = np.linalg.cond(a.system.to_sparse().toarray())
+            rows.append([
+                name, n,
+                float(np.max(np.abs(a.u - b.u)) / np.max(np.abs(b.u))),
+                relative_residual(a), relative_residual(b),
+                float(cond),
+                out["thomas"][1] * 1e3, out["scipy"][1] * 1e3,
+            ])
+    save_table(
+        "solvers",
+        ["Caso", "N", "‖u_T − u_S‖∞/‖u_S‖∞", "Residuo Thomas", "Residuo SciPy", "κ₂(A)",
+         "t Thomas [ms]", "t SciPy [ms]"],
+        rows,
+        "Tabla 4. Thomas (MiniPDE) frente a scipy.sparse.linalg.spsolve "
+        "(tiempo total: ensamblaje + resolución)",
+    )
+
+
+# ---------------------------------------------------------------------------
+# 5. Caso físico: anti-hielo electrotérmico
+# ---------------------------------------------------------------------------
+
+
+def surface_temperature(q_flux: float, h_r: float, n: int = 161) -> float:
+    return float(solve_diffusion_1d(anti_icing_case(q_flux=q_flux, h_r=h_r), n).u[-1])
+
+
+def minimum_power(h_r: float) -> float:
+    """q'' tal que T_superficie = 0 °C. T_sup es afín en q'' (problema lineal)."""
+    t0 = surface_temperature(0.0, h_r)
+    slope = surface_temperature(1.0e4, h_r) - t0
+    return -t0 / slope * 1.0e4
+
+
+def shade_layers(ax, y_top, y_bottom):
+    """Sombrea las capas; las estrechas llevan la etiqueta en vertical."""
+    tones = ("#f4f4f4", "#e6e6e6", "#d6d6d6")
+    for layer, tone in zip(LAYERS, tones):
+        ax.axvspan(layer.x0 * 1e3, layer.x1 * 1e3, color=tone, lw=0, zorder=0)
+        xc = (layer.x0 + layer.x1) / 2 * 1e3
+        if layer.x1 - layer.x0 > 0.5e-3:
+            ax.text(xc, y_top, f"{layer.name}\nk = {layer.k:g} W/(m·K)",
+                    ha="center", va="top", fontsize=8, color=INK_2)
+        else:
+            label = layer.name.replace("Escudo ", "")
+            ax.text(xc, y_bottom, f"{label}  (k = {layer.k:g})",
+                    ha="center", va="bottom", rotation=90, fontsize=7.5, color=INK_2)
+
+
+def physical_study():
+    problem = anti_icing_case()
+    n = REFINEMENT[-1]
+    sol = solve_diffusion_1d(problem, n)
+    phi_0, phi_L = boundary_fluxes(sol)
+    generated = 20e3
+    i_max = int(np.argmax(sol.u))
+
+    save_table(
+        "anti_hielo_resumen",
+        ["Magnitud", "Valor", "Unidades"],
+        [
+            ["T superficie exterior", float(sol.u[-1]), "°C"],
+            ["T máxima", float(sol.u[i_max]), "°C"],
+            ["Posición de T máxima", float(sol.x[i_max] * 1e3), "mm"],
+            ["Potencia generada q''", generated, "W/m²"],
+            ["Flujo al aire φ(L)", phi_L, "W/m²"],
+            ["Flujo hacia el interior −φ(0)", -phi_0, "W/m²"],
+            ["Fracción perdida hacia el interior", -phi_0 / generated * 100, "%"],
+            ["Defecto de balance", balance_defect(sol), "–"],
+            ["Error máx. frente a la solución analítica por capas",
+             max_error(sol.u, anti_icing_exact(sol.x)), "°C"],
+            ["q'' mínima (T_sup = 0 °C, h_R = 500)", minimum_power(500.0), "W/m²"],
+        ],
+        f"Tabla 5. Anti-hielo electrotérmico (N = {n}, q'' = 20 kW/m², h_R = 500 W/(m²K), "
+        "T∞ = −20 °C, T₀ = 5 °C)",
+    )
+
+    # Figura 3: perfil de temperatura con las capas.
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    y_top = sol.u.max() + 9.0
+    y_bottom = min(sol.u.min(), 0.0) - 10.0
+    shade_layers(ax, y_top - 0.5, y_bottom + 0.6)
+    xf = np.linspace(0.0, problem.length, 801)
+    ax.plot(xf * 1e3, anti_icing_exact(xf), color=INK_2, lw=1.2, label="Analítica por capas")
+    coarse = solve_diffusion_1d(problem, REFINEMENT[0])
+    ax.plot(coarse.x * 1e3, coarse.u, "o", color=BLUE, mec="white", mew=1.0, ms=6.5,
+            label=f"Numérica (N = {REFINEMENT[0]})")
+    ax.axhline(0.0, color=INK_2, lw=0.9, ls="--", label="0 °C (congelación)")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.12, 0.0))
+    ax.annotate(f"T sup = {sol.u[-1]:.1f} °C", (sol.x[-1] * 1e3, sol.u[-1]),
+                xytext=(-8, -22), textcoords="offset points", ha="right", fontsize=9, color=INK,
+                arrowprops=dict(arrowstyle="-", color=INK_2, lw=0.8))
+    ax.annotate(f"T máx = {sol.u[i_max]:.1f} °C", (sol.x[i_max] * 1e3, sol.u[i_max]),
+                xytext=(-105, 12), textcoords="offset points", fontsize=9, color=INK,
+                arrowprops=dict(arrowstyle="-", color=INK_2, lw=0.8))
+    ax.set_xlim(0.0, problem.length * 1e3)
+    ax.set_ylim(y_bottom, y_top)
+    ax.set_xlabel("x: distancia desde la cara interior [mm]")
+    ax.set_ylabel("Temperatura [°C]")
+    ax.set_title("Anti-hielo: q'' = 20 kW/m², $h_R$ = 500 W/(m²K), T∞ = −20 °C, T₀ = 5 °C",
+                 loc="left", color=INK, fontsize=10)
+    ax.grid(False, axis="x")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "anti_hielo_perfil.png")
+    plt.close(fig)
+
+    # Figura 4: temperatura de superficie frente a la potencia, para varios h_R.
+    q_range = np.linspace(0.0, 40e3, 41)
+    h_values = (250.0, 500.0, 1000.0)
+    rows = []
+    fig, ax = plt.subplots(figsize=(6.0, 4.0))
+    for h_r, color in zip(h_values, (AQUA, BLUE, ORANGE)):
+        ts = [surface_temperature(qf, h_r, n=41) for qf in q_range]
+        q_min = minimum_power(h_r)
+        rows.append([h_r, q_min, q_min / 1e3])
+        ax.plot(q_range / 1e3, ts, color=color, label=f"$h_R$ = {h_r:g} W/(m²K)")
+        ax.plot(q_min / 1e3, 0.0, "o", color=color, mec="white", mew=1.0, ms=7)
+    ax.axhline(0.0, color=INK_2, lw=0.9, ls="--")
+    ax.set_xlabel("Potencia del calefactor q'' [kW/m²]")
+    ax.set_ylabel("Temperatura de la superficie exterior [°C]")
+    ax.set_title("Potencia mínima anti-hielo (puntos: T_sup = 0 °C)", loc="left", color=INK)
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "anti_hielo_potencia_minima.png")
+    plt.close(fig)
+
+    save_table(
+        "anti_hielo_potencia_minima",
+        ["h_R [W/(m²K)]", "q'' mínima [W/m²]", "q'' mínima [kW/m²]"],
+        rows,
+        "Tabla 6. Potencia mínima para mantener la superficie a 0 °C (T∞ = −20 °C)",
+    )
+
+
+# ---------------------------------------------------------------------------
+
+
+def main() -> None:
+    # La consola de Windows usa cp1252 por defecto y no admite símbolos como ∞ o κ.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    FIG_DIR.mkdir(exist_ok=True)
+    RES_DIR.mkdir(exist_ok=True)
+    manufactured_study()
+    interface_study()
+    solver_study()
+    physical_study()
+    print(f"Figuras guardadas en {FIG_DIR.relative_to(ROOT)}/ y tablas en "
+          f"{RES_DIR.relative_to(ROOT)}/")
+
+
+if __name__ == "__main__":
+    main()

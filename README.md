@@ -39,11 +39,58 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m pytest -q
+```
 
-## Ejemplos
+En Linux/macOS, el entorno se activa con `source .venv/bin/activate`.
+
+## Actividad 1 · Difusión estacionaria con conductividad variable
+
+Resuelve
+
+$$-\frac{d}{dx}\left[k(x)\frac{du}{dx}\right] = q(x),\quad 0<x<L,\qquad u(0)=u_0,\qquad -k(L)\,u'(L) = h_R\,[u(L)-u_\infty]$$
+
+mediante una discretización conservativa por volúmenes de control, con
+Dirichlet exacta en $x=0$ y Robin en media celda en $x=L$. Se aplica a un
+caso manufacturado (verificación) y a un **sistema anti-hielo electrotérmico**
+del borde de ataque de un ala (caso físico).
+
+### Reproducir todos los resultados
+
+```powershell
+python -m pytest -q
+python examples/activity1_diffusion.py
+```
+
+El script genera, sin pasos manuales:
+
+| Salida | Contenido |
+|---|---|
+| `figures/manufacturado_solucion.png` | Solución numérica frente a la manufacturada |
+| `figures/convergencia_loglog.png` | Error L∞ y L2 frente a h, con rectas de referencia h y h² |
+| `figures/anti_hielo_perfil.png` | Perfil de temperatura en el laminado, numérico frente a analítico |
+| `figures/anti_hielo_potencia_minima.png` | Temperatura de superficie frente a la potencia, para varios $h_R$ |
+| `results/*.csv`, `results/*.md` | Tablas: convergencia, control Robin, medias de k, solvers y resumen del caso físico |
+
+### Dónde está cada parte
+
+| Parte | Ubicación |
+|---|---|
+| Formulación, parámetros y supuestos | [docs/actividad1_formulacion.md](docs/actividad1_formulacion.md) |
+| Discretización, truncamiento y balance | [docs/actividad1_discretizacion.md](docs/actividad1_discretizacion.md) |
+| Condiciones de contorno | [src/minipde/boundary_conditions.py](src/minipde/boundary_conditions.py) |
+| Modelo, ensamblaje y post-proceso | [src/minipde/models/diffusion_stationary.py](src/minipde/models/diffusion_stationary.py) |
+| Solver propio (Thomas) | [src/minipde/linear_solvers.py](src/minipde/linear_solvers.py) |
+| Normas y orden observado | [src/minipde/verification.py](src/minipde/verification.py) |
+| Tests | [tests/test_diffusion_stationary.py](tests/test_diffusion_stationary.py) |
+| Ejemplo reproducible | [examples/activity1_diffusion.py](examples/activity1_diffusion.py) |
+| Declaración de uso de IA | [docs/declaracion_ia.md](docs/declaracion_ia.md) |
+
+## Ejemplos de versiones anteriores
+
 ```powershell
 python examples/cancellation_demo.py
 python examples/derivative_convergence.py
+```
 
 ### v0.2
 Operadores de diferencias finitas de segundo orden. Ejecute `python examples/derivative_convergence.py`.

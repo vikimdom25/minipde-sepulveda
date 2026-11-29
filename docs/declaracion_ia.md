@@ -19,6 +19,8 @@ Claude (Anthropic), modelo Claude Opus, usado a través de Claude Code en VS Cod
 | 2026-11-29 | Diseño de los tests (45) y del caso de libro (pared compuesta de Incropera) | `tests/test_diffusion_stationary.py` | Se ejecutaron contra una implementación de referencia (45/45) y contra dos implementaciones con errores introducidos a propósito: Robin sin Q_M (fallan 7) y media aritmética (fallan 4). La solución del caso de libro (140/115/105 °C) se recalculó a mano. |
 | 2026-11-29 | Implementación del modelo | `src/minipde/boundary_conditions.py`, `src/minipde/models/diffusion_stationary.py`, `l2_error` en `src/minipde/verification.py` | `pytest -q`: 62/62. **[completar: lectura y revisión personal del código]** |
 
+| 2026-11-29 | Script reproducible de figuras y tablas, solución analítica por capas del caso físico, y sección del README | `examples/activity1_diffusion.py`, `README.md` | Se comparó con las predicciones de la discretización (p = 2,000; control p ≈ 1; balance de 10⁻¹³). La referencia del caso físico se cambió de una solución numérica (comparación circular) a la analítica por capas, con un error de 10⁻¹¹ °C. Las figuras se revisaron visualmente y se corrigieron solapamientos. **[completar]** |
+
 ## Cambios introducidos tras la revisión personal
 
 - **[completar]**
