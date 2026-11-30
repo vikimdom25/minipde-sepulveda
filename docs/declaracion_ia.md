@@ -31,4 +31,15 @@ Claude (Anthropic), modelo Claude Opus, usado a través de Claude Code en VS Cod
 
 ## Cambios introducidos tras la revisión personal
 
-- **[completar]**
+- Ejecuté `pytest -q` en Windows tras cada actualización de la rama: 102/102.
+- Releí el informe completo frente al enunciado y pedí una revisión crítica
+  asistida por IA; contrasté cada observación con `results/` y con las fuentes
+  antes de aceptarla.
+- Corregido: errores de las medias nodales en §5.2 (2,5/1,2 °C → 1,7/0,86 °C).
+- Corregido: «A es irreducible» (falso por la fila de Dirichlet; la M-matriz es
+  la submatriz 1..M).
+- Completada la deducción de τᵢ con q̄ᵢ = qᵢ + (Δx²/24)·q″.
+- Precisada la dominancia estricta en la fila 1 y en la de Robin.
+- Reescrita la comparación con De Rosa y Esposito: el ensayo mantenía la
+  superficie a unos 10 °C, no a 0 °C, así que la cuenta con h_R = 300 no era
+  comparable.

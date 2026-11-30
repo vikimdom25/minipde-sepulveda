@@ -623,24 +623,28 @@ cancelación) y limpieza del código.
 \path{tests/test_diffusion_stationary.py},
 \path{examples/activity1_diffusion.py} y este informe. El detalle por
 fecha está en \path{docs/declaracion_ia.md}.
-\textbf{Comprobaciones realizadas:}
-\begin{itemize}
-  \item Cada predicción teórica se contrastó numéricamente (orden 2, orden 1
-    del control, exactitud nodal, balance, $\kappa(A)$, redondeo).
-  \item Los tests se ejecutaron contra implementaciones con errores
-    introducidos a propósito.
-  \item El caso de libro se recalculó a mano.
-  \item La reproducción se probó en un clon limpio.
-  \item Las referencias se verificaron por búsqueda.
-\end{itemize}
+\textbf{Comprobaciones realizadas:} cada predicción teórica se contrastó
+numéricamente (orden 2, orden 1 del control, exactitud nodal, balance,
+$\kappa(A)$, redondeo); los tests se ejecutaron contra implementaciones con
+errores introducidos a propósito; el caso de libro se recalculó a mano; la
+reproducción se probó en un clon limpio, y las referencias se verificaron
+por búsqueda.
 Durante el proceso se detectaron y corrigieron una referencia de validación
 circular, un escalado que empeoraba $\kappa(A)$, varias referencias con
 título o autores erróneos, un valor de potencia de diseño atribuido a un
 sistema que no era electrotérmico y un redondeo incorrecto de la potencia
 mínima (15,2 en lugar de \SI{15.1}{kW.m^{-2}}).
-\textbf{Cambios tras la revisión personal:} \pendiente{describir las
-comprobaciones propias (lectura del código y de la discretización, revisión
-del texto) y los cambios que introdujiste.}
+\textbf{Cambios tras la revisión personal:} ejecuté los tests en mi equipo
+(Windows, 102/102) después de cada actualización de la rama y releí el
+informe completo frente al enunciado, con una segunda revisión crítica
+asistida por IA. Contrasté cada observación con las tablas generadas y con
+las fuentes antes de aceptarla. Se corrigieron: un dato desactualizado en la
+Sección~5.2 (1,7 y \SI{0.86}{\celsius}, no 2,5 y \SI{1.2}{\celsius}); la
+afirmación de que $A$ es irreducible, que es falsa por la fila de Dirichlet;
+la deducción del error de truncamiento, a la que faltaba el desarrollo del
+promedio de $q$ en la celda; la dominancia diagonal estricta de la fila~1;
+y la comparación con el ensayo de \cite{composite_le}, que mezclaba
+temperaturas de superficie distintas y se reescribió.
 
 % =============================================================================
 \printbibliography[heading=bibintoc,title={Referencias}]
