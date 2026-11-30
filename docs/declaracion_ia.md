@@ -43,3 +43,5 @@ Claude (Anthropic), modelo Claude Opus, usado a través de Claude Code en VS Cod
 - Reescrita la comparación con De Rosa y Esposito: el ensayo mantenía la
   superficie a unos 10 °C, no a 0 °C, así que la cuenta con h_R = 300 no era
   comparable.
+- Figuras: coma decimal en ejes y anotaciones, unidades de k en todas las
+  etiquetas de capa de la Figura 2a y subíndice de T_sup en el título de la 2b.

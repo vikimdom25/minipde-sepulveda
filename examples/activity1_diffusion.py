@@ -37,6 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import ScalarFormatter
 from scipy.sparse.linalg import spsolve
 
 from minipde.boundary_conditions import DirichletBC, RobinBC
@@ -60,6 +61,26 @@ FIG_DIR = ROOT / "figures"
 RES_DIR = ROOT / "results"
 
 REFINEMENT = (21, 41, 81, 161)
+
+class _CommaFormatter(ScalarFormatter):
+    """Marcas de eje con coma decimal, como el texto del informe."""
+
+    def __call__(self, x, pos=None):
+        return super().__call__(x, pos).replace(".", ",")
+
+
+def _dec(value: float, fmt: str = ".1f") -> str:
+    """Número formateado con coma decimal para anotaciones."""
+    return format(value, fmt).replace(".", ",")
+
+
+def _decimal_comma(fig) -> None:
+    """Aplica la coma decimal a los ejes lineales de todas las gráficas."""
+    for ax in fig.axes:
+        for axis, scale in ((ax.xaxis, ax.get_xscale()), (ax.yaxis, ax.get_yscale())):
+            if scale == "linear":
+                axis.set_major_formatter(_CommaFormatter(useMathText=False))
+
 
 # Estilo: paleta categórica de referencia (orden fijo), texto en grises.
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -431,6 +452,7 @@ def manufactured_study():
                  loc="left", color=INK)
     ax.legend(loc="lower center")
     fig.tight_layout()
+    _decimal_comma(fig)
     fig.savefig(FIG_DIR / "manufacturado_solucion.png")
     plt.close(fig)
 
@@ -456,6 +478,7 @@ def manufactured_study():
     ax.legend(loc="lower right")
     ax.grid(True, which="minor", color=GRID, lw=0.4)
     fig.tight_layout()
+    _decimal_comma(fig)
     fig.savefig(FIG_DIR / "convergencia_loglog.png")
     plt.close(fig)
 
@@ -553,11 +576,11 @@ def shade_layers(ax, y_top, y_bottom):
         ax.axvspan(layer.x0 * 1e3, layer.x1 * 1e3, color=tone, lw=0, zorder=0)
         xc = (layer.x0 + layer.x1) / 2 * 1e3
         if layer.x1 - layer.x0 > 0.5e-3:
-            ax.text(xc, y_top, f"{layer.name}\nk = {layer.k:g} W/(m·K)",
+            ax.text(xc, y_top, f"{layer.name}\nk = {_dec(layer.k, 'g')} W/(m·K)",
                     ha="center", va="top", fontsize=8, color=INK_2)
         else:
             label = layer.name.replace("Escudo ", "")
-            ax.text(xc, y_bottom, f"{label}  (k = {layer.k:g})",
+            ax.text(xc, y_bottom, f"{label}\nk = {_dec(layer.k, 'g')} W/(m·K)",
                     ha="center", va="bottom", rotation=90, fontsize=7.5, color=INK_2)
 
 
@@ -601,10 +624,10 @@ def physical_study():
             label=f"Numérica (N = {REFINEMENT[0]})")
     ax.axhline(0.0, color=INK_2, lw=0.9, ls="--", label="0 °C (congelación)")
     ax.legend(loc="lower left", bbox_to_anchor=(0.12, 0.0))
-    ax.annotate(f"T sup = {sol.u[-1]:.1f} °C", (sol.x[-1] * 1e3, sol.u[-1]),
+    ax.annotate(f"T sup = {_dec(sol.u[-1])} °C", (sol.x[-1] * 1e3, sol.u[-1]),
                 xytext=(-8, -22), textcoords="offset points", ha="right", fontsize=9, color=INK,
                 arrowprops={"arrowstyle": "-", "color": INK_2, "lw": 0.8})
-    ax.annotate(f"T máx = {sol.u[i_max]:.1f} °C", (sol.x[i_max] * 1e3, sol.u[i_max]),
+    ax.annotate(f"T máx = {_dec(sol.u[i_max])} °C", (sol.x[i_max] * 1e3, sol.u[i_max]),
                 xytext=(-105, 12), textcoords="offset points", fontsize=9, color=INK,
                 arrowprops={"arrowstyle": "-", "color": INK_2, "lw": 0.8})
     ax.set_xlim(0.0, problem.length * 1e3)
@@ -615,6 +638,7 @@ def physical_study():
                  loc="left", color=INK, fontsize=10)
     ax.grid(False, axis="x")
     fig.tight_layout()
+    _decimal_comma(fig)
     fig.savefig(FIG_DIR / "anti_hielo_perfil.png")
     plt.close(fig)
 
@@ -632,9 +656,10 @@ def physical_study():
     ax.axhline(0.0, color=INK_2, lw=0.9, ls="--")
     ax.set_xlabel("Potencia del calefactor q'' [kW/m²]")
     ax.set_ylabel("Temperatura de la superficie exterior [°C]")
-    ax.set_title("Potencia mínima anti-hielo (puntos: T_sup = 0 °C)", loc="left", color=INK)
+    ax.set_title("Potencia mínima anti-hielo (puntos: $T_\\mathrm{sup}$ = 0 °C)", loc="left", color=INK)
     ax.legend(loc="upper left")
     fig.tight_layout()
+    _decimal_comma(fig)
     fig.savefig(FIG_DIR / "anti_hielo_potencia_minima.png")
     plt.close(fig)
 
@@ -791,6 +816,7 @@ def roundoff_study():
     ax.legend(loc="upper left", fontsize=8)
     ax.grid(True, which="minor", color=GRID, lw=0.4)
     fig.tight_layout()
+    _decimal_comma(fig)
     fig.savefig(FIG_DIR / "redondeo_truncamiento.png")
     plt.close(fig)
 
