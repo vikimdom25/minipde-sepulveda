@@ -307,9 +307,11 @@ $-k(u_M-u_{M-1})/\dx=h_R(u_M-u_\infty)$, omite $Q_M$.
 
 Desarrollando en serie de Taylor en torno a $x_{i+1/2}$,
 $k_{i+1/2}(u_{i+1}-u_i)/\dx = (k u')_{i+1/2} + \tfrac{\dx^2}{24}(k u''')_{i+1/2}
-+ O(\dx^4)$. En los nodos interiores, restando la ecuación exacta y usando
-$(ku')'''=-q''$ (derivada de \eqref{eq:modelo}), el error de truncamiento
-local de la forma clásica es
++ O(\dx^4)$. En los nodos interiores, la fuente es el promedio de celda
+$\bar q_i=q(x_i)+\tfrac{\dx^2}{24}q''(x_i)+O(\dx^4)$. Restando la ecuación
+exacta y usando $(ku')'''=-q''$ (derivada de \eqref{eq:modelo}), el término
+en $q''$ del promedio se cancela y el error de truncamiento local de la forma
+clásica es
 \begin{equation}
   \tau_i = -\frac{\dx^2}{24}\,\big(k\,u'''\big)'(x_i) + O(\dx^4) = O(\dx^2).
 \end{equation}
@@ -347,8 +349,8 @@ El sistema $A\mathbf{u}=\mathbf{b}$ es tridiagonal. Para $N=5$:
 La fila 0 solo fija $u_0$, de modo que $A$ es reducible: el sistema se
 desacopla en $u_0=u_0^\text{dato}$ y un subsistema para $u_1,\dots,u_M$.
 La submatriz de las filas $1..M$ es simétrica, irreducible (porque
-$w>0$) y de diagonal dominante, estricta en la fila de Robin porque
-$h_R>0$. Es, por tanto, una M-matriz no singular, cumple el principio del
+$w>0$) y de diagonal dominante, estricta en la fila 1 (el término de
+$u_0$ pasa al segundo miembro) y en la de Robin (porque $h_R>0$). Es, por tanto, una M-matriz no singular, cumple el principio del
 máximo discreto, y el algoritmo de Thomas sin pivoteo es estable en todo
 el sistema. Sumando las filas $1..M$ y la media
 celda $V_0$, los flujos interiores se cancelan y queda la versión discreta
@@ -550,16 +552,17 @@ Dirichlet del modelo da la cota superior, \SI{15.1}{kW.m^{-2}}: una manta
 dimensionada con ella funciona sea cual sea el acoplamiento con la cavidad. Un
 primer planteamiento con $u_0=\SI{5}{\celsius}$ daba \SI{9.7}{kW.m^{-2}},
 \emph{por debajo} de la cota adiabática, lo que solo es posible si la cavidad
-aporta calor; se descartó por incoherente. En un ensayo de laboratorio con
-un borde de ataque de composite \cite{composite_le}, \SI{6.5}{kW.m^{-2}}
-bastaron para mantener la superficie a unos \SI{10}{\celsius} incluso con
-agua impactando. Que esa cifra sea menor que 10--\SI{15}{kW.m^{-2}} no
-contradice el modelo: el ensayo se hizo a Mach 0,2 (unos \SI{65}{m/s}), más
-despacio que el rango de diseño de este trabajo, de modo que su coeficiente
-de convección es menor que el valor conservador $h_R=500$. Con
-$h_R=300$, por ejemplo, la cota adiabática del modelo sería
-$300\cdot20=\SI{6}{kW.m^{-2}}$. El modelo omite el calor que absorbe el agua
-que impacta, que aumentaría la potencia necesaria.
+aporta calor; se descartó por incoherente. En un ensayo en túnel de
+engelamiento con un borde de ataque de composite \cite{composite_le}
+(Mach 0,2, temperatura total \SI{-20}{\celsius}), unos \SI{6.5}{kW.m^{-2}}
+bastaron para el régimen \emph{running wet}: el borde de ataque quedó libre
+de hielo, aunque se formó hielo de \emph{runback} aguas abajo de la zona
+calefactada. La cifra no es directamente comparable con
+10--\SI{15}{kW.m^{-2}}: el ensayo se hizo a menor velocidad (unos
+\SI{65}{m/s}) y la potencia se reparte sobre una zona donde el coeficiente
+de convección disminuye lejos del punto de remanso, mientras que aquí se usa
+el valor conservador del remanso en todo el borde. El modelo omite además el
+calor que absorbe el agua que impacta, que aumentaría la potencia necesaria.
 
 \begin{figure}[htbp]
   \centering

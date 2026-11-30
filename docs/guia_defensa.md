@@ -174,7 +174,7 @@ lo multiplica entre 100 y 175 veces.
 
 | Qué | Valor |
 |---|---|
-| Orden observado (manufacturado, $N = 21$–$161$) | $p = 2{,}000$ en $L^\infty$, $L^2$ y en los flujos de frontera |
+| Orden observado (manufacturado, $N = 21$–$161$) | $p$ entre 1,997 y 2,000 en $L^\infty$ y $L^2$ (1,997 solo en la primera pareja, $L^\infty$); $p \approx 2{,}00$ en los flujos de frontera |
 | Control sin $Q_M$ | $p = 0{,}999$, error unas 260 veces mayor |
 | Residuo / defecto de balance | $\sim10^{-15}$ / $\le 1{,}5\cdot10^{-13}$ |
 | Medias nodales en el caso físico ($N = 21$) | 1,7 °C (aritmética), 0,86 °C (armónica), orden 1 |
