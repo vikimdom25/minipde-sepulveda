@@ -27,6 +27,7 @@ docs/actividad1_discretizacion.md.
 from __future__ import annotations
 
 import csv
+import importlib.util
 import sys
 import time
 from dataclasses import dataclass
@@ -824,6 +825,21 @@ def roundoff_study():
 # ---------------------------------------------------------------------------
 
 
+def alignment_study() -> None:
+    """Estudio de interfaces no alineadas (anexo B del informe).
+
+    Vive en su propio script para poder ejecutarse por separado; aquí se llama
+    para que un solo comando genere todas las figuras y tablas del informe.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "interface_alignment_study", Path(__file__).with_name("interface_alignment_study.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # lo exigen las dataclasses del módulo
+    spec.loader.exec_module(module)
+    module.main()
+
+
 def main() -> None:
     # La consola de Windows usa cp1252 por defecto y no admite símbolos como ∞ o κ.
     if hasattr(sys.stdout, "reconfigure"):
@@ -836,6 +852,7 @@ def main() -> None:
     physical_study()
     inner_boundary_study()
     roundoff_study()
+    alignment_study()
     print(f"Figuras guardadas en {FIG_DIR.relative_to(ROOT)}/ y tablas en "
           f"{RES_DIR.relative_to(ROOT)}/")
 

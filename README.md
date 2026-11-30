@@ -70,7 +70,7 @@ El script genera, sin pasos manuales:
 | `figures/anti_hielo_perfil.png` | Perfil de temperatura en el laminado, numérico frente a analítico |
 | `figures/anti_hielo_potencia_minima.png` | Temperatura de superficie frente a la potencia, para varios $h_R$ |
 | `figures/redondeo_truncamiento.png` | Error total frente a h hasta ~10⁶ nodos: truncamiento (h²) frente a redondeo, con dos formas de calcular k en las caras |
-| `figures/alineacion_interfaces.png` y `results/alineacion_*` | Estudio de interfaces no alineadas con la malla (`python examples/interface_alignment_study.py`, unos 20 s) |
+| `figures/alineacion_interfaces.png` y `results/alineacion_*` | Estudio de interfaces no alineadas con la malla (incluido en el comando anterior; también se puede ejecutar solo con `python examples/interface_alignment_study.py`) |
 | `results/*.csv`, `results/*.md` | Tablas: convergencia, control Robin, medias de k, solvers, caso físico y redondeo |
 
 `figures/` y `results/` están versionadas: son las salidas usadas en el
