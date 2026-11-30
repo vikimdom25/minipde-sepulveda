@@ -43,7 +43,11 @@
 
 \newcommand{\pendiente}[1]{\textcolor{red}{[\textbf{Pendiente:} #1]}}
 \newcommand{\dx}{\Delta x}
-\newcommand{\repourl}{\url{https://github.com/vikimdom25/minipde-sepulveda}}
+\newcommand{\repobase}{https://github.com/vikimdom25/minipde-sepulveda}
+\newcommand{\repourl}{\url{\repobase}}
+% Enlace a la etiqueta: apunta al commit evaluado, sea cual sea la rama.
+\newcommand{\tagref}{\href{\repobase/tree/actividad1-v1.0}{\texttt{actividad1-v1.0}}}
+% Al crear la etiqueta: sustituir por \href{\repobase/commit/HASH}{\texttt{HASH}}
 \newcommand{\commithash}{\pendiente{hash corto del commit con la etiqueta \texttt{actividad1-v1.0}}}
 
 % =============================================================================
@@ -67,7 +71,7 @@
   \vfill
   \begin{tabular}{ll}
     Repositorio: & \repourl \\
-    Etiqueta evaluada: & \texttt{actividad1-v1.0} \\
+    Etiqueta evaluada: & \tagref \\
     Commit: & \commithash \\
     Fecha de entrega: & 6 de diciembre de 2026
   \end{tabular}
