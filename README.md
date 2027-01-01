@@ -92,6 +92,61 @@ informe, y el script las regenera de forma idéntica (unos 12 s).
 | Ejemplo reproducible | [examples/activity1_diffusion.py](examples/activity1_diffusion.py) |
 | Declaración de uso de IA | [docs/declaracion_ia.md](docs/declaracion_ia.md) |
 
+## Actividad 2 · ¿Por qué explota mi simulación?
+
+Estabilidad, precisión y coste de cuatro integradores programados desde cero
+(Euler explícito, Euler implícito, Heun y RK4), primero en $y'=\lambda y$ y
+después en la ecuación de advección-difusión periódica
+
+$$u_t + a\,u_x = \nu\,u_{xx},\qquad x\in[0,1),\quad a=1,\ \nu=0{,}05.$$
+
+### Requisitos e instalación
+
+Python 3.10 o superior. NumPy, SciPy, Matplotlib y pytest se instalan con el
+paquete, como se indica en [Instalación](#instalación).
+
+### Pruebas y experimentos
+
+```powershell
+python -m pytest -q
+python examples/activity2_stability.py
+```
+
+El segundo comando (unos 5 s) regenera todas las salidas:
+
+| Salida | Contenido |
+|---|---|
+| [`results.csv`](results.csv) | Todos los experimentos, una fila por caso (las celdas vacías no aplican) |
+| `results/actividad2/*.md` | Tablas del informe |
+| `figures/actividad2/regiones_estabilidad.png` | Regiones $\lvert R(z)\rvert\le 1$ de los cuatro métodos |
+| `figures/actividad2/edo_soluciones.png` | EDO: casos estables, inestables y límite de Euler explícito |
+| `figures/actividad2/transporte_perfiles.png` | Transporte-dispersión: perfiles frente a la solución exacta |
+| `figures/actividad2/von_neumann_espectro.png` | Espectro, factor de amplificación y crecimiento de los modos |
+| `figures/actividad2/convergencia_coste.png` | Convergencia espacial y temporal, y error frente a coste |
+
+Los errores son deterministas. Los tiempos dependen del equipo, y en los casos
+inestables también los valores que nacen del redondeo.
+
+### Dónde está cada parte
+
+| Parte | Ubicación |
+|---|---|
+| Informe (6 páginas) | [PDF](reports/actividad2.pdf) · [Markdown](reports/actividad2/informe.md) |
+| Deducciones ampliadas y preguntas de repaso | [docs/actividad2_deducciones.md](docs/actividad2_deducciones.md) |
+| Funciones de estabilidad e integradores | [src/minipde/time_integration.py](src/minipde/time_integration.py) |
+| Operadores periódicos, autovalores y von Neumann | [src/minipde/models/advection_diffusion.py](src/minipde/models/advection_diffusion.py) |
+| Tests | [tests/test_time_integration.py](tests/test_time_integration.py), [tests/test_advection_diffusion.py](tests/test_advection_diffusion.py) |
+| Declaración de uso de IA | [docs/declaracion_ia_actividad2.md](docs/declaracion_ia_actividad2.md) |
+
+Para actualizar el informe con tablas nuevas, ejecuta el script con
+`--actualizar-informe`. El PDF se regenera aparte (requiere Node.js y Edge o
+Chrome):
+
+```powershell
+npm install --prefix build/pdf markdown-it katex
+node reports/build_actividad2_pdf.cjs
+```
+
 ## Ejemplos de versiones anteriores
 
 ```powershell
