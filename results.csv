@@ -1,0 +1,71 @@
+parte,caso,metodo,dt_nominal,N,dt,M,r,C,amplificacion,estable,error,referencia_error,error_max_trayectoria,max_abs,orden,residuo_relativo_max,iteraciones_por_paso,tiempo_mediana_s
+2_edo,dt_nom=0.05,euler_explicito,0.05,40,0.05,,,,0.5,True,2.060244128e-09,exacta en t=T,0.1178794412,1,,,,2.491285891e-05
+2_edo,dt_nom=0.05,euler_implicito,0.05,40,0.05,,,,0.6666666667,True,8.837657322e-08,exacta en t=T,0.07656500327,1,,,,2.241777774e-05
+2_edo,dt_nom=0.05,heun,0.05,40,0.05,,,,0.625,True,4.781124035e-09,exacta en t=T,0.02274555883,1,,,,3.707499958e-05
+2_edo,dt_nom=0.05,rk4,0.05,40,0.05,,,,0.6067708333,True,3.290032727e-11,exacta en t=T,0.0002914030126,1,,,,5.909999494e-05
+2_edo,dt_nom=0.3,euler_explicito,0.3,7,0.2857142857,,,,1.857142857,False,76.1933706,exacta en t=T,76.1933706,76.1933706,,,,1.040508439e-05
+2_edo,dt_nom=0.3,euler_implicito,0.3,7,0.2857142857,,,,0.2592592593,True,7.872788075e-05,exacta en t=T,0.20182664,1,,,,9.739487313e-06
+2_edo,dt_nom=0.3,heun,0.3,7,0.2857142857,,,,2.224489796,False,269.5336083,exacta en t=T,269.5336083,269.5336083,,,,1.219182375e-05
+2_edo,dt_nom=0.3,rk4,0.3,7,0.2857142857,,,,1.113841455,False,2.126981152,exacta en t=T,2.126981152,2.126981155,,,,1.622053553e-05
+2_edo,dt_nom=0.19,euler_explicito,0.19,11,0.1818181818,,,,0.8181818182,True,0.1099887016,exacta en t=T,0.9805024294,1,,,,1.234545481e-05
+2_edo,dt_nom=0.2,euler_explicito,0.2,10,0.2,,,,1,True,0.9999999979,exacta en t=T,1.135335283,1,,,,1.175621436e-05
+2_edo,dt_nom=0.23,euler_explicito,0.23,9,0.2222222222,,,,1.222222222,False,6.086275142,exacta en t=T,6.086275142,6.08627514,,,,1.138520769e-05
+2_edo,orden,euler_explicito,,160,0.0125,,,,,,0.02427052537,"exacta, max en [0,T]",,,,,,
+2_edo,orden,euler_explicito,,320,0.00625,,,,,,0.01180531072,"exacta, max en [0,T]",,,1.039769323,,,
+2_edo,orden,euler_explicito,,640,0.003125,,,,,,0.005824151915,"exacta, max en [0,T]",,,1.019316122,,,
+2_edo,orden,euler_implicito,,160,0.0125,,,,,,0.02186490196,"exacta, max en [0,T]",,,,,,
+2_edo,orden,euler_implicito,,320,0.00625,,,,,,0.01120589075,"exacta, max en [0,T]",,,0.9643595474,,,
+2_edo,orden,euler_implicito,,640,0.003125,,,,,,0.005674420319,"exacta, max en [0,T]",,,0.9817124082,,,
+2_edo,orden,heun,,160,0.0125,,,,,,0.001053802909,"exacta, max en [0,T]",,,,,,
+2_edo,orden,heun,,320,0.00625,,,,,,0.0002510975451,"exacta, max en [0,T]",,,2.069285239,,,
+2_edo,orden,heun,,640,0.003125,,,,,,6.130220243e-05,"exacta, max en [0,T]",,,2.034237112,,,
+2_edo,orden,rk4,,160,0.0125,,,,,,8.307505094e-07,"exacta, max en [0,T]",,,,,,
+2_edo,orden,rk4,,320,0.00625,,,,,,4.928112862e-08,"exacta, max en [0,T]",,,4.075308071,,,
+2_edo,orden,rk4,,640,0.003125,,,,,,3.000808713e-09,"exacta, max en [0,T]",,,4.037612035,,,
+3_transporte,"suave, r_nom=0.4",euler_explicito,0.005,40,0.005,40,0.4,0.2,0.9906448525,True,0.01361454814,EDP exacta en t=T,,1,,,,0.0002227666684
+3_transporte,"suave, r_nom=0.4",euler_implicito,0.005,40,0.005,40,0.4,0.2,0.9897718241,True,0.01617272948,EDP exacta en t=T,,1,,2.821156849e-16,,0.0006061000167
+3_transporte,"suave, r_nom=0.6",euler_explicito,0.0075,27,0.007407407407,40,0.5925925926,0.2962962963,1.37037037,False,0.02075353163,EDP exacta en t=T,,1,,,,0.0001555076944
+3_transporte,"suave, r_nom=0.6",euler_implicito,0.0075,27,0.007407407407,40,0.5925925926,0.2962962963,0.9845913415,True,0.02282547915,EDP exacta en t=T,,1,,3.462184137e-16,,0.0004995999625
+3_transporte,"compuesta, r_nom=0.4",euler_explicito,0.005,40,0.005,40,0.4,0.2,0.9906448525,True,0.01361454814,EDP exacta en t=T,,1.058399019,,,,0.0002295888909
+3_transporte,"compuesta, r_nom=0.4",euler_implicito,0.005,40,0.005,40,0.4,0.2,0.9897718241,True,0.01617272948,EDP exacta en t=T,,1.058399019,,2.697824706e-16,,0.0005810750299
+3_transporte,"compuesta, r_nom=0.6",euler_explicito,0.0075,27,0.007407407407,40,0.5925925926,0.2962962963,1.37037037,False,0.3441392223,EDP exacta en t=T,,1.08773217,,,,0.000154723073
+3_transporte,"compuesta, r_nom=0.6",euler_implicito,0.0075,27,0.007407407407,40,0.5925925926,0.2962962963,0.9845913415,True,0.02282547915,EDP exacta en t=T,,1.058399019,,3.558954296e-16,,0.000503224961
+3_modos,k=1,Exacta (EDP),,,,40,,,,,,,,0.6738254512,,,,
+3_modos,k=1,Semidiscreta,,,,40,,,,,,,,0.674372196,,,,
+3_modos,k=1,"EE, r = 0,4",,40,,40,,,0.9906448525,,,,,0.6866248075,,,,
+3_modos,k=1,"EI, r = 0,4",,40,,40,,,0.9897718241,,,,,0.6628319941,,,,
+3_modos,k=1,"EE, r = 0,5926",,27,,40,,,0.9864979132,,,,,0.6927820312,,,,
+3_modos,k=1,"EI, r = 0,5926",,27,,40,,,0.9845913415,,,,,0.6575250926,,,,
+3_modos,k=15,Exacta (EDP),,,,40,,,,,,,,2.649521392e-40,,,,
+3_modos,k=15,Semidiscreta,,,,40,,,,,,,,1.886315082e-25,,,,
+3_modos,k=15,"EE, r = 0,4",,40,,40,,,0.3920788569,,,,,5.431714475e-18,,,,
+3_modos,k=15,"EI, r = 0,4",,40,,40,,,0.4219571728,,,,,1.025026163e-16,,,,
+3_modos,k=15,"EE, r = 0,5926",,27,,40,,,1.044466883,,,,,0.3237100688,,,,
+3_modos,k=15,"EI, r = 0,5926",,27,,40,,,0.3299797822,,,,,9.98062995e-15,,,,
+3_latente,"suave, primer error > 1",euler_explicito,,125,0.007407407407,40,,,,,1.332303257,EDP exacta,,,,,,
+3_latente,"compuesta, primer error > 1",euler_explicito,,54,0.007407407407,40,,,,,1.071869171,EDP exacta,,,,,,
+3_latente,"suave, M=80, r=0.64",euler_explicito,,100,0.002,80,0.64,0.16,,False,810.5483225,EDP exacta en t=T,,,,,,
+4_espacial,suave,expm(TA)U0,,,,20,,,,,0.01390391957,EDP exacta en t=T,,,,,,
+4_espacial,suave,expm(TA)U0,,,,40,,,,,0.003521921475,EDP exacta en t=T,,,1.981056993,,,
+4_espacial,suave,expm(TA)U0,,,,80,,,,,0.0008810265915,EDP exacta en t=T,,,1.999105274,,,
+4_temporal,suave,euler_implicito,,100,0.002,80,0.64,0.16,,True,0.005798493358,expm(TA)U0,,,,3.509025714e-16,,0.0009574500145
+4_temporal,suave,euler_implicito,,100,0.002,80,0.64,0.16,,True,0.006235704391,EDP exacta en t=T,,,,3.509025714e-16,,0.0009574500145
+4_temporal,suave,euler_implicito,,200,0.001,80,0.32,0.08,,True,0.002908101308,expm(TA)U0,,,0.9956005604,2.345451186e-16,,0.001608100021
+4_temporal,suave,euler_implicito,,200,0.001,80,0.32,0.08,,True,0.003389263379,EDP exacta en t=T,,,,2.345451186e-16,,0.001608100021
+4_temporal,suave,euler_implicito,,400,0.0005,80,0.16,0.04,,True,0.001456262414,expm(TA)U0,,,0.9978071805,1.76119608e-16,,0.002960699843
+4_temporal,suave,euler_implicito,,400,0.0005,80,0.16,0.04,,True,0.00200581789,EDP exacta en t=T,,,,1.76119608e-16,,0.002960699843
+4_temporal,suave,euler_implicito,,800,0.00025,80,0.08,0.02,,True,0.0007286838866,expm(TA)U0,,,0.9989053539,1.669232855e-16,,0.005235800054
+4_temporal,suave,euler_implicito,,800,0.00025,80,0.08,0.02,,True,0.001366802582,EDP exacta en t=T,,,,1.669232855e-16,,0.005235800054
+4_temporal,suave,euler_explicito,,100,0.002,80,0.64,0.16,,False,,no se ejecuta: incumple r <= 1/2,,,,,,
+4_temporal,suave,euler_explicito,,200,0.001,80,0.32,0.08,,True,0.002925777673,expm(TA)U0,,,,,,0.001043199911
+4_temporal,suave,euler_explicito,,200,0.001,80,0.32,0.08,,True,0.002664335634,EDP exacta en t=T,,,,,,0.001043199911
+4_temporal,suave,euler_explicito,,400,0.0005,80,0.16,0.04,,True,0.001460681612,expm(TA)U0,,,1.0021784,,,0.002146600047
+4_temporal,suave,euler_explicito,,400,0.0005,80,0.16,0.04,,True,0.00133677494,EDP exacta en t=T,,,,,,0.002146600047
+4_temporal,suave,euler_explicito,,800,0.00025,80,0.08,0.02,,True,0.0007297886929,expm(TA)U0,,,1.001091041,,,0.004375600023
+4_temporal,suave,euler_explicito,,800,0.00025,80,0.08,0.02,,True,0.0008645215662,EDP exacta en t=T,,,,,,0.004375600023
+4_algebraico,jacobi tol=0.001,euler_implicito,,400,0.0005,80,,,,,0.2239694312,EI con LU,,,,0.0007950937689,1,
+4_algebraico,jacobi tol=0.0001,euler_implicito,,400,0.0005,80,,,,,0.01253589722,EI con LU,,,,4.644412315e-05,3,
+4_algebraico,jacobi tol=1e-06,euler_implicito,,400,0.0005,80,,,,,0.0001763706537,EI con LU,,,,6.556912605e-07,6,
+4_algebraico,jacobi tol=1e-08,euler_implicito,,400,0.0005,80,,,,,2.491113373e-06,EI con LU,,,,9.256952255e-09,9,
+4_algebraico,jacobi tol=1e-10,euler_implicito,,400,0.0005,80,,,,,8.494121073e-09,EI con LU,,,,3.158591315e-11,13,
+4_algebraico,LU,euler_implicito,,400,0.0005,80,,,,,0.001456262414,expm(TA)U0,,,,1.76119608e-16,,
